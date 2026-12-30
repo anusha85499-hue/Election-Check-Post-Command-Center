@@ -1,5 +1,11 @@
 # Election Check Post Command Centre
 
+## Live demo
+
+[https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/](https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/)
+
+The demonstration logins are listed below.
+
 PS-04, District Innovation Hackathon 2026. A GIS-enabled election check post
 management system for Shivamogga District Police. Fictional demonstration data only.
 
