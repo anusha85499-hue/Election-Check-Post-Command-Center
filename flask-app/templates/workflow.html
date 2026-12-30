@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}System Workflow{% endblock %}
+{% block page_title %}System Workflow{% endblock %}
+{% block page_subtitle %}How a check post report travels through the system{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>The eight stages of the system</h2>
+    <p>Login through to the final district report, in the order the system actually runs them.</p></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="flow">
+      <div class="flow-step tone-1"><span class="step-no">STEP 1</span>
+        <i class="bi bi-box-arrow-in-right text-primary"></i>
+        <h3>Login</h3>
+        <p>One of the four roles signs in with a role selector, a username and a password. Passwords are stored as Werkzeug hashes, never as plain text.</p></div>
+      <div class="flow-step tone-1"><span class="step-no">STEP 2</span>
+        <i class="bi bi-shield-check text-primary"></i>
+        <h3>Role verification</h3>
+        <p>The session records the role. Every protected page and every action checks it on the server, so a check post officer cannot open district pages and a PSI cannot add or edit a record.</p></div>
+      <div class="flow-step tone-2"><span class="step-no">STEP 3</span>
+        <i class="bi bi-speedometer2 text-info"></i>
+        <h3>Role dashboard</h3>
+        <p>SP and Dy.SP see the whole district with every management page. PSI sees the district read-only and reviews reports. A check post officer sees only their own post, reports, vehicle checks and alerts.</p></div>
+      <div class="flow-step tone-2"><span class="step-no">STEP 4</span>
+        <i class="bi bi-signpost-split text-info"></i>
+        <h3>Check post management</h3>
+        <p>SP and Dy.SP add, edit and remove check posts and officers and assign officers to posts. PSI can read these pages but cannot change them.</p></div>
+      <div class="flow-step tone-3"><span class="step-no">STEP 5</span>
+        <i class="bi bi-geo-alt text-success"></i>
+        <h3>GIS map monitoring</h3>
+        <p>Every post appears on the Leaflet map with a status colour, its jurisdiction, its officer and its coordinates.</p></div>
+      <div class="flow-step tone-3"><span class="step-no">STEP 6</span>
+        <i class="bi bi-journal-plus text-success"></i>
+        <h3>Report submission</h3>
+        <p>The check post officer files a daily, maintenance, general or incident report against their own post, and records each vehicle checked with its number, type, officer, time and a photo.</p></div>
+      <div class="flow-step tone-4"><span class="step-no">STEP 7</span>
+        <i class="bi bi-clipboard-check text-warning"></i>
+        <h3>Report review</h3>
+        <p>An SP, Dy.SP or PSI reads the report, adds review notes and moves it to Reviewed. Name and time are recorded.</p></div>
+      <div class="flow-step tone-5"><span class="step-no">STEP 8</span>
+        <i class="bi bi-graph-up-arrow" style="color:#7c3aed"></i>
+        <h3>Analytics and final reports</h3>
+        <p>All activity feeds the charts and the activity timeline, and reports can be printed or exported as CSV.</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-person-badge me-2 text-primary"></i>Check post officer path</h2></div>
+      <div class="card-body">
+        <ol class="small text-muted mb-0">
+          <li>Sign in with the officer login.</li>
+          <li>See the assigned check post and its coordinates on the map.</li>
+          <li>Update the check post status if the post goes inactive or needs repair.</li>
+          <li>Submit the daily report, or save it as a pending draft.</li>
+          <li>Record each vehicle checked, with a photo from the camera or the gallery.</li>
+          <li>Read alerts that affect the post.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-shield-check me-2 text-primary"></i>SP and Dy.SP path</h2></div>
+      <div class="card-body">
+        <ol class="small text-muted mb-0">
+          <li>Sign in with the SP or Dy.SP login.</li>
+          <li>Watch the dashboard counts, six charts and the district map.</li>
+          <li>Manage check posts and officers, and assign officers to posts.</li>
+          <li>File vehicle checks, review submitted reports and change their status.</li>
+          <li>Print or export reports, and follow the activity timeline.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-clipboard-check me-2 text-primary"></i>PSI path</h2></div>
+      <div class="card-body">
+        <ol class="small text-muted mb-0">
+          <li>Sign in with the PSI login.</li>
+          <li>Read every check post, officer, report and vehicle check in the district.</li>
+          <li>Review submitted reports, add review notes and set the status.</li>
+          <li>Read the charts, the map and the activity timeline.</li>
+          <li>Adding, editing and deleting stay with the SP and Dy.SP.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <p class="section-title">Roles and what they may do</p>
+        <ul class="small text-muted mb-0">
+          <li><strong>SP and Dy.SP</strong>: whole district, every management page, report review and field work.</li>
+          <li><strong>PSI</strong>: district read plus report review. No adding, editing or deleting.</li>
+          <li><strong>Check post officer</strong>: their own post, their own reports, vehicle checks and alerts.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-body">
+    <p class="section-title">Colour code used across the system</p>
+    <div class="d-flex flex-wrap gap-3 small">
+      <span><span class="status-dot dot-active"></span>Green: active check post, reviewed report, on duty</span>
+      <span><span class="status-dot dot-inactive"></span>Red: inactive post, critical alert</span>
+      <span><span class="status-dot dot-maintenance"></span>Orange: maintenance needed, pending work</span>
+      <span><span class="status-dot" style="background:#1d4ed8"></span>Blue: submitted and waiting for review</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

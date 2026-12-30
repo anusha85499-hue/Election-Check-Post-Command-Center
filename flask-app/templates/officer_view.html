@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ officer.code }} {{ officer.name }}{% endblock %}
+{% block page_title %}{{ officer.code }} &middot; {{ officer.name }}{% endblock %}
+{% block page_subtitle %}{{ officer.designation }} &middot; {{ officer.police_station }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ officer.name }}
+      <span class="badge badge-soft-{{ officer.duty_status | status_class }}">{{ officer.duty_status }}</span></h2>
+    <p>{{ officer.designation }}, {{ officer.police_station }}</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light btn-sm" href="{{ url_for('officers') }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    {% if manage %}
+      <a class="btn btn-success btn-sm" href="{{ url_for('officer_assign', officer_id=officer.id) }}"><i class="bi bi-geo-alt me-1"></i>Assign</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('officer_edit', officer_id=officer.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <form method="post" action="{{ url_for('officer_delete', officer_id=officer.id) }}"
+            data-confirm="Remove {{ officer.name }} ({{ officer.code }}) from the roll? Their reports and vehicle checks will be deleted too.">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i>Remove</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-person-vcard me-2 text-primary"></i>Officer record</h2></div>
+      <div class="card-body">
+        <dl class="detail-list mb-0">
+          <dt>Officer ID</dt><dd class="mono">{{ officer.code }}</dd>
+          <dt>Name</dt><dd>{{ officer.name }}</dd>
+          <dt>Designation</dt><dd>{{ officer.designation }}</dd>
+          <dt>Police station</dt><dd>{{ officer.police_station }}</dd>
+          <dt>Contact number</dt><dd class="mono">{{ officer.contact_number or '-' }}</dd>
+          <dt>Duty status</dt><dd><span class="badge badge-soft-{{ officer.duty_status | status_class }}">{{ officer.duty_status }}</span></dd>
+          <dt>Assigned check post</dt>
+          <dd>
+            {% if officer.post_code %}
+              <a class="mono" href="{{ url_for('check_post_view', post_id=officer.check_post_id) }}">{{ officer.post_code }}</a> {{ officer.post_name }}
+            {% else %}
+              <span class="badge badge-soft-warning">Not assigned</span>
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-file-earmark-text me-2 text-primary"></i>Reports filed by this officer</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports', q=officer.name) }}">All</a></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Report</th><th>Date</th><th>Check post</th><th>Category</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in reports %}
+              <tr><td><a class="mono" href="{{ url_for('report_view', report_id=r.id) }}">{{ r.code }}</a></td>
+              <td class="text-muted small">{{ r.report_date | d }}</td>
+              <td>{{ r.post_name }}</td>
+              <td class="small text-muted">{{ r.category }}</td>
+              <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td></tr>
+            {% else %}
+              <tr><td colspan="5"><div class="empty-state"><i class="bi bi-journal"></i><p class="empty-title">No data yet</p><p class="empty-hint">No reports filed by this officer yet.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

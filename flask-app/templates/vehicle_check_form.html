@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Add Vehicle Check{% endblock %}
+{% block page_title %}Add Vehicle Check{% endblock %}
+{% block page_subtitle %}{% if is_officer and my_post %}{{ my_post.code }} &middot; {{ my_post.name }}{% else %}District entry{% endif %}{% endblock %}
+
+{% block content %}
+{% if blocked %}
+  <div class="card empty-state-card">
+    <div class="card-body py-5">
+      {{ empty_state('geo-alt' if 'check post' in blocked[0]|lower else 'person-x', blocked[0], blocked[1],
+         url_for('officer_dashboard') if is_officer else url_for('dashboard'), 'Back to the dashboard') }}
+    </div>
+  </div>
+{% else %}
+<div class="page-head">
+  <div><h2>New vehicle check</h2>
+    <p>The photo is compressed in the browser before it is uploaded, and the file is stored on the server.</p></div>
+  <a class="btn btn-light btn-sm" href="{{ url_for('vehicle_checks') }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" id="vehicleCheckForm" novalidate>
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            {% if is_officer and my_post %}
+              <input type="hidden" name="check_post_id" value="{{ my_post.id }}">
+              <div class="col-sm-6">
+                <label class="form-label">Check post *</label>
+                <input class="form-control" value="{{ my_post.code }} &middot; {{ my_post.name }}" readonly>
+                <div class="form-text">Your assigned check post.</div>
+              </div>
+            {% else %}
+              <div class="col-sm-6">
+                <label class="form-label" for="check_post_id">Check post *</label>
+                <select class="form-select" id="check_post_id" name="check_post_id">
+                  <option value="">Choose the check post</option>
+                  {% for p in posts %}
+                    <option value="{{ p.id }}" {{ 'selected' if form.check_post_id == p.id|string }}>{{ p.code }} &middot; {{ p.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="col-sm-6">
+              <label class="form-label" for="vehicle_number">Vehicle number *</label>
+              <input class="form-control mono text-uppercase" id="vehicle_number" name="vehicle_number"
+                     value="{{ form.vehicle_number or '' }}" placeholder="KA 14 AB 1234" autocomplete="off" required>
+            </div>
+
+            {% if is_officer and officer %}
+              <input type="hidden" name="officer_id" value="{{ officer.id }}">
+              <div class="col-sm-6">
+                <label class="form-label">Officer *</label>
+                <input class="form-control" value="{{ officer.name }} ({{ officer.code }})" readonly>
+              </div>
+            {% else %}
+              <div class="col-sm-6">
+                <label class="form-label" for="officer_id">Officer *</label>
+                <select class="form-select" id="officer_id" name="officer_id">
+                  <option value="">Choose the officer</option>
+                  {% for o in officers %}
+                    <option value="{{ o.id }}" {{ 'selected' if form.officer_id == o.id|string }}>{{ o.name }} ({{ o.code }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="col-sm-6">
+              <label class="form-label" for="vehicle_type">Vehicle type *</label>
+              <select class="form-select" id="vehicle_type" name="vehicle_type">
+                <option value="">Choose the vehicle type</option>
+                {% for t in types %}<option value="{{ t }}" {{ 'selected' if form.vehicle_type == t }}>{{ t }}</option>{% endfor %}
+              </select>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label" for="checked_at">Date and time of check *</label>
+              <input class="form-control" id="checked_at" name="checked_at" type="datetime-local"
+                     value="{{ form.checked_at }}" required>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label" for="remarks">Remarks</label>
+              <textarea class="form-control" id="remarks" name="remarks" rows="3"
+                        placeholder="Papers checked, anything found, what the driver said, action taken.">{{ form.remarks or '' }}</textarea>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label d-block">Photo of the vehicle</label>
+              <div class="photo-field">
+                <div class="photo-actions">
+                  <button class="btn btn-outline-primary btn-sm" type="button" data-photo="camera">
+                    <i class="bi bi-camera me-1"></i>Take photo</button>
+                  <button class="btn btn-outline-primary btn-sm" type="button" data-photo="gallery">
+                    <i class="bi bi-image me-1"></i>Choose from gallery</button>
+                  <button class="btn btn-light btn-sm d-none" type="button" id="photoClear" data-photo="clear">
+                    <i class="bi bi-x-lg me-1"></i>Remove photo</button>
+                </div>
+                <input class="photo-input" type="file" id="photoCamera" accept="image/*" capture="environment">
+                <input class="photo-input" type="file" id="photoGallery" accept="image/*">
+                <input type="hidden" name="photo_data" id="photoData">
+                <input type="hidden" name="photo_width" id="photoWidth">
+                <input type="hidden" name="photo_height" id="photoHeight">
+                <div class="photo-preview" id="photoPreview">
+                  <div class="photo-placeholder">
+                    <i class="bi bi-camera"></i>
+                    <span>No photo yet. Take one with the camera or pick one from the gallery. It is compressed before it is saved.</span>
+                  </div>
+                </div>
+                <p class="photo-meta" id="photoMeta"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save vehicle check</button>
+            <a class="btn btn-light" href="{{ url_for('vehicle_checks') }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <p class="section-title">About this record</p>
+        <ul class="small text-muted mb-0 ps-3">
+          <li>The vehicle number is stored in capitals so searching works.</li>
+          <li>The photo is resized to 1280 pixels in the browser, then written to the server's uploads folder. Only the file path is kept in the database.</li>
+          <li>The record is written to the activity timeline with your name against it.</li>
+          <li>The record and the photo stay after a reload, and the dashboard counts update straight away.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not blocked %}
+<script src="{{ url_for('static', filename='js/vehicle-photo.js') }}"></script>
+{% endif %}
+{% endblock %}

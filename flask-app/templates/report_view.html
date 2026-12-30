@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ report.code }}{% endblock %}
+{% block page_title %}Report {{ report.code }}{% endblock %}
+{% block page_subtitle %}{{ report.post_code }} {{ report.post_name }} &middot; {{ report.report_date | d }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ report.category }}
+      <span class="badge badge-soft-{{ report.status | status_class }}">{{ report.status }}</span></h2>
+    <p>Filed by {{ report.officer_name }} ({{ report.officer_code }}) for {{ report.post_name }}</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light btn-sm" href="{{ url_for('reports') if can_district else url_for('officer_reports') }}">
+      <i class="bi bi-arrow-left me-1"></i>Back</a>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('report_print', report_id=report.id) }}" target="_blank">
+      <i class="bi bi-printer me-1"></i>Print</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-file-earmark-text me-2 text-primary"></i>Report contents</h2></div>
+      <div class="card-body">
+        <dl class="detail-list row">
+          <div class="col-sm-6"><dt>Report ID</dt><dd class="mono">{{ report.code }}</dd></div>
+          <div class="col-sm-6"><dt>Report date</dt><dd>{{ report.report_date | d }}</dd></div>
+          <div class="col-sm-6"><dt>Check post</dt><dd>{{ report.post_code }} {{ report.post_name }}</dd></div>
+          <div class="col-sm-6"><dt>Officer</dt><dd>{{ report.officer_name }} ({{ report.officer_code }})</dd></div>
+          <div class="col-sm-6"><dt>Category</dt><dd>{{ report.category }}</dd></div>
+          <div class="col-sm-6"><dt>Status</dt><dd><span class="badge badge-soft-{{ report.status | status_class }}">{{ report.status }}</span></dd></div>
+          <div class="col-sm-6"><dt>Filed on</dt><dd>{{ report.created_at | dt }}</dd></div>
+          <div class="col-sm-6"><dt>Reviewed by</dt><dd>{{ report.reviewed_by or 'Not reviewed yet' }}</dd></div>
+        </dl>
+        <p class="section-title mt-2">Description</p>
+        <p class="mb-0">{{ report.description }}</p>
+        {% if report.review_notes %}
+          <p class="section-title mt-3">Review notes</p>
+          <p class="mb-0 text-muted">{{ report.review_notes }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if can_review %}
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-clipboard-check me-2 text-success"></i>Review this report</h2></div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('report_review', report_id=report.id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label class="form-label" for="status">Set status</label>
+          <select class="form-select mb-3" id="status" name="status">
+            {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if report.status == s }}>{{ s }}</option>{% endfor %}
+          </select>
+          <label class="form-label" for="review_notes">Review notes</label>
+          <textarea class="form-control mb-3" id="review_notes" name="review_notes" rows="4"
+                    placeholder="What did you check, and what action is needed?">{{ report.review_notes or '' }}</textarea>
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2-circle me-1"></i>Save review</button>
+        </form>
+        <p class="form-text mt-2 mb-0">Marking a report Reviewed records your name and the time against it.</p>
+      </div>
+    </div>
+    {% else %}
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-info-circle me-2 text-primary"></i>Review status</h2></div>
+      <div class="card-body">
+        {% if report.status == 'Reviewed' %}
+          <p class="mb-1"><span class="badge badge-soft-success">Reviewed</span></p>
+          <p class="small text-muted mb-1">By {{ report.reviewed_by }} on {{ report.reviewed_at | dt }}</p>
+          <p class="small mb-0">{{ report.review_notes or 'No notes added.' }}</p>
+        {% else %}
+          <p class="small text-muted mb-0">This report is waiting for a reviewing officer (SP, Dy.SP or PSI) to look at it.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

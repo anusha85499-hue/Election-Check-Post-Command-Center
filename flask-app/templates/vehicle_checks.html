@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav, empty_state %}
+{% block title %}Vehicle Checks{% endblock %}
+{% block page_title %}Vehicle Checks{% endblock %}
+{% block page_subtitle %}{{ pager.total }} of {{ total }} vehicle checks{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Vehicle checks</h2>
+    <p>{% if my_role == 'officer' %}Every vehicle you have stopped and checked, with the photo taken at the post.
+       {% else %}Every vehicle stopped and checked at a check post in the district.{% endif %}</p></div>
+  {% if can_add %}
+    <a class="btn btn-primary" href="{{ url_for('vehicle_check_add') }}"><i class="bi bi-plus-lg me-1"></i>Add Vehicle Check</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('vehicle_checks') }}">
+      <div><label for="q">Search</label>
+        <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Vehicle number, type, post, officer" style="min-width: 220px"></div>
+      <div><label for="post">Check post</label>
+        <select class="form-select" id="post" name="post">
+          <option value="">All posts</option>
+          {% for p in posts %}<option value="{{ p.id }}" {{ 'selected' if post == p.id|string }}>{{ p.code }}</option>{% endfor %}
+        </select></div>
+      <div><label for="type">Vehicle type</label>
+        <select class="form-select" id="type" name="type">
+          <option value="">All types</option>
+          {% for t in types %}<option value="{{ t }}" {{ 'selected' if vtype == t }}>{{ t }}</option>{% endfor %}
+        </select></div>
+      {% if my_role != 'officer' %}
+      <div><label for="officer">Officer</label>
+        <select class="form-select" id="officer" name="officer">
+          <option value="">All officers</option>
+          {% for o in officers %}<option value="{{ o.id }}" {{ 'selected' if officer == o.id|string }}>{{ o.name }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div><label for="date_from">From</label>
+        <input class="form-control" id="date_from" name="date_from" type="date" value="{{ date_from }}"></div>
+      <div><label for="date_to">To</label>
+        <input class="form-control" id="date_to" name="date_to" type="date" value="{{ date_to }}"></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('vehicle_checks') }}">Reset</a>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Photo</th><th>Vehicle number</th><th>Type</th><th>Check post</th><th>Officer</th>
+            <th>Date and time</th><th>Remarks</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for v in checks %}
+          <tr>
+            <td>
+              {% if v.photo_path %}
+                <img class="vc-thumb" src="{{ url_for('static', filename=v.photo_path) }}" alt="Photo of vehicle {{ v.vehicle_number }}">
+              {% else %}
+                <span class="vc-thumb vc-thumb-empty"><i class="bi bi-camera"></i></span>
+              {% endif %}
+            </td>
+            <td class="mono fw-semibold">{{ v.vehicle_number }}</td>
+            <td class="small text-muted">{{ v.vehicle_type }}</td>
+            <td><span class="mono small">{{ v.post_code }}</span> {{ v.post_name }}</td>
+            <td>{{ v.officer_name }}</td>
+            <td class="small text-muted">{{ v.checked_at | dt }}</td>
+            <td class="small text-muted"><div class="vc-remarks">{{ v.remarks or '-' }}</div></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('vehicle_check_view', check_id=v.id) }}" title="View"><i class="bi bi-eye"></i></a>
+              {% if manage or (my_role == 'officer' and v.officer_id == session.get('officer_id')) %}
+                <form class="d-inline" method="post" action="{{ url_for('vehicle_check_delete', check_id=v.id) }}"
+                      data-confirm="Delete the vehicle check for {{ v.vehicle_number }}? Its photo is deleted with it.">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger ms-1" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8">
+            {% if total %}
+              {{ empty_state('truck', 'No vehicle check matches this filter', 'Clear the filters to see all ' ~ total ~ ' records.') }}
+            {% elif can_add %}
+              {{ empty_state('truck', 'No data yet', 'No vehicle has been checked yet. Add the first one.',
+                 url_for('vehicle_check_add'), 'Add the first vehicle check') }}
+            {% else %}
+              {{ empty_state('truck', 'No data yet', 'No vehicle has been checked yet. A check post officer, an SP or a Dy.SP files a vehicle check.') }}
+            {% endif %}
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager_nav(pager, 'vehicle_checks') }}
+</div>
+{% endblock %}

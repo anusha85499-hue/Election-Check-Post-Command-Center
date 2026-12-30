@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Vehicle {{ check.vehicle_number }}{% endblock %}
+{% block page_title %}Vehicle {{ check.vehicle_number }}{% endblock %}
+{% block page_subtitle %}{{ check.id | vcode }} &middot; {{ check.checked_at | dt }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ check.vehicle_number }} <span class="badge badge-soft-secondary">{{ check.vehicle_type }}</span></h2>
+    <p>{{ check.id | vcode }} &middot; {{ check.post_code }} {{ check.post_name }}</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light btn-sm" href="{{ url_for('vehicle_checks') }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    {% if can_delete %}
+      <form method="post" action="{{ url_for('vehicle_check_delete', check_id=check.id) }}"
+            data-confirm="Delete the vehicle check for {{ check.vehicle_number }}? Its photo is deleted with it.">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i>Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-truck me-2 text-primary"></i>Check details</h2></div>
+      <div class="card-body">
+        <dl class="detail-list mb-0">
+          <dt>Record</dt><dd class="mono">{{ check.id | vcode }}</dd>
+          <dt>Vehicle number</dt><dd class="mono fw-semibold">{{ check.vehicle_number }}</dd>
+          <dt>Vehicle type</dt><dd>{{ check.vehicle_type }}</dd>
+          <dt>Check post</dt>
+          <dd>
+            {% if can_district %}
+              <a href="{{ url_for('check_post_view', post_id=check.check_post_id) }}">{{ check.post_code }} {{ check.post_name }}</a>
+            {% else %}{{ check.post_code }} {{ check.post_name }}{% endif %}
+          </dd>
+          <dt>Officer</dt><dd>{{ check.officer_name }} ({{ check.officer_code }})</dd>
+          <dt>Date and time of check</dt><dd>{{ check.checked_at | dt }}</dd>
+          <dt>Recorded on</dt><dd>{{ check.created_at | dt }}</dd>
+          <dt>Recorded by</dt><dd class="mono">{{ check.created_by or '-' }}</dd>
+        </dl>
+        <p class="section-title mt-3">Remarks</p>
+        <p class="mb-0">{{ check.remarks or 'No remarks recorded.' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-camera me-2 text-primary"></i>Photo taken at the check</h2></div>
+      <div class="card-body p-2">
+        {% if check.photo_path %}
+          <img class="vc-photo" src="{{ url_for('static', filename=check.photo_path) }}"
+               alt="Photo of vehicle {{ check.vehicle_number }} taken at the check post">
+          <p class="photo-meta px-2 pb-1">
+            Stored on the server as <span class="mono">{{ check.photo_path }}</span>,
+            {{ check.photo_bytes | filesize }}{% if check.photo_width %}, {{ check.photo_width }} &times; {{ check.photo_height }} pixels{% endif %}.
+            The database holds the path, not the image.
+          </p>
+        {% else %}
+          <div class="vc-no-photo">
+            <i class="bi bi-camera"></i>
+            <span>No photo was attached to this record.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

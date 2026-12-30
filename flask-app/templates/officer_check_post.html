@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}My Check Post{% endblock %}
+{% block page_title %}My Check Post{% endblock %}
+{% block page_subtitle %}{{ post.code ~ ' ' ~ post.name if post else 'No post assigned' }}{% endblock %}
+
+{% block content %}
+{% if not post %}
+  <div class="card empty-state-card"><div class="card-body empty-state py-5">
+    <i class="bi bi-geo-alt"></i>
+    <p class="mb-3">You are not assigned to a check post yet. Ask an SP or Dy.SP to assign you from Officer Management.</p>
+    <a class="btn btn-primary" href="{{ url_for('officer_dashboard') }}">Back to my dashboard</a>
+  </div></div>
+{% else %}
+<div class="page-head">
+  <div><h2>{{ post.name }} {{ status_badge(post.status) }}</h2><p>{{ post.location }}</p></div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('report_new') }}"><i class="bi bi-plus-lg me-1"></i>Submit report</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-info-circle me-2 text-primary"></i>Post details</h2></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-sm-6"><dl class="detail-list">
+            <dt>Check post ID</dt><dd class="mono">{{ post.code }}</dd>
+            <dt>Name</dt><dd>{{ post.name }}</dd>
+            <dt>Location</dt><dd>{{ post.location }}</dd>
+            <dt>Police station</dt><dd>{{ post.police_station }}</dd>
+          </dl></div>
+          <div class="col-sm-6"><dl class="detail-list">
+            <dt>Coordinates (demonstration)</dt><dd class="mono">{{ '%.4f'|format(post.latitude) }}, {{ '%.4f'|format(post.longitude) }}</dd>
+            <dt>Contact number</dt><dd class="mono">{{ post.contact_number or '-' }}</dd>
+            <dt>Status</dt><dd>{{ status_badge(post.status) }}</dd>
+            <dt>Last updated</dt><dd>{{ post.last_updated | dt }}</dd>
+          </dl></div>
+        </div>
+        <hr>
+        <form method="post" action="{{ url_for('officer_update_status') }}" class="row g-2 align-items-end">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="col-sm-7">
+            <label class="form-label" for="status">Update check post status</label>
+            <select class="form-select" id="status" name="status">
+              {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if post.status == s }}>{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-5">
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Save status</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-geo-alt me-2 text-primary"></i>Location</h2></div>
+      <div class="card-body p-2"><div id="postMap"></div>
+        <p class="small text-muted mt-2 mb-0 px-2">Marker placed from demonstration coordinates, not a real deployment location.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-people me-2 text-primary"></i>Officers at this post</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>ID</th><th>Name</th><th>Designation</th><th>Duty</th></tr></thead>
+        <tbody>
+          {% for o in officers %}
+            <tr><td class="mono">{{ o.code }}</td><td>{{ o.name }}</td><td class="small text-muted">{{ o.designation }}</td>
+            <td><span class="badge badge-soft-{{ o.duty_status | status_class }}">{{ o.duty_status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-person-x"></i><p class="empty-title">No data yet</p><p class="empty-hint">No officer record linked yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-file-earmark-text me-2 text-primary"></i>Recent reports from this post</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Report</th><th>Date</th><th>Officer</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for r in reports %}
+            <tr><td><a class="mono" href="{{ url_for('report_view', report_id=r.id) }}">{{ r.code }}</a></td>
+            <td class="small text-muted">{{ r.report_date | d }}</td><td>{{ r.officer_name }}</td>
+            <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-journal"></i><p class="empty-title">No data yet</p><p class="empty-hint">No reports from this post yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-truck me-2 text-primary"></i>Recent vehicle checks</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('vehicle_checks') }}">All</a></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Photo</th><th>Vehicle</th><th>Checked</th></tr></thead>
+        <tbody>
+          {% for v in checks %}
+            <tr>
+              <td>
+                {% if v.photo_path %}
+                  <img class="vc-thumb" src="{{ url_for('static', filename=v.photo_path) }}" alt="Photo of vehicle {{ v.vehicle_number }}">
+                {% else %}
+                  <span class="vc-thumb vc-thumb-empty"><i class="bi bi-camera"></i></span>
+                {% endif %}
+              </td>
+              <td><a class="mono" href="{{ url_for('vehicle_check_view', check_id=v.id) }}">{{ v.vehicle_number }}</a></td>
+              <td class="small text-muted">{{ v.checked_at | dt }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3"><div class="empty-state"><i class="bi bi-truck"></i><p class="empty-title">No data yet</p>
+              <p class="empty-hint">No vehicle has been checked here yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if post %}
+<script>
+  (function () {
+    var point = {{ {'name': post.name, 'code': post.code, 'status': post.status, 'lat': post.latitude, 'lon': post.longitude, 'ps': post.police_station, 'location': post.location} | tojson }};
+    var map = L.map('postMap').setView([point.lat, point.lon], 14);
+var dark = document.documentElement.getAttribute("data-theme") !== "light";
+    var attr = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
+    if (dark) {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: attr }).addTo(map);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
+    } else {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: attr }).addTo(map);
+    }
+    var colour = point.status === 'Active' ? 'active' : (point.status === 'Inactive' ? 'inactive' : 'maintenance');
+    L.marker([point.lat, point.lon], {
+      icon: L.divIcon({ className: 'marker-wrap', html: '<span class="marker-pin ' + colour + '"></span>', iconSize: [18, 18], iconAnchor: [9, 18] })
+    }).addTo(map).bindPopup('<h6>' + point.code + ' ' + point.name + '</h6><div>' + point.location + '</div><div>' + point.ps + '</div><div>Status: ' + point.status + '</div>');
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ report.code }} &middot; Election Check Post Command Centre</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230b1a33%27/%3E%3Cpath d=%27M16 6l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V9z%27 fill=%27%231d4ed8%27/%3E%3C/svg%3E">
+  <script>
+    /* dark is the default theme; the header button switches to light and the choice is remembered */
+    (function () {
+      var theme = "dark";
+      try { theme = window.localStorage.getItem("ecpc-theme") || "dark"; } catch (e) { }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body { background: #fff; }
+    .sheet { max-width: 820px; margin: 1.5rem auto; padding: 2rem; border: 1px solid #d7deea; border-radius: 8px; }
+    .sheet h1 { font-size: 1.2rem; }
+    .sheet .rule { border-top: 2px solid #0b1a33; margin: .6rem 0 1.2rem; }
+    .sig { margin-top: 2.5rem; display: flex; justify-content: space-between; gap: 2rem; }
+    .sig div { flex: 1; border-top: 1px solid #98a4b6; padding-top: .35rem; font-size: .8rem; color: #46566e; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h1 class="mb-0">Election Check Post Command Centre</h1>
+        <p class="text-muted small mb-0">Shivamogga District Police &middot; check post report</p>
+      </div>
+      <div class="text-end small text-muted">
+        <div class="mono fw-bold">{{ report.code }}</div>
+        <div>{{ report.report_date | d }}</div>
+      </div>
+    </div>
+    <div class="rule"></div>
+
+    <table class="table table-sm table-bordered">
+      <tbody>
+        <tr><th style="width: 34%">Report ID</th><td class="mono">{{ report.code }}</td></tr>
+        <tr><th>Check post</th><td>{{ report.post_code }} &middot; {{ report.post_name }}</td></tr>
+        <tr><th>Police station</th><td>{{ report.police_station }}</td></tr>
+        <tr><th>Officer</th><td>{{ report.officer_name }} ({{ report.officer_code }})</td></tr>
+        <tr><th>Report date</th><td>{{ report.report_date | d }}</td></tr>
+        <tr><th>Category</th><td>{{ report.category }}</td></tr>
+        <tr><th>Status</th><td>{{ report.status }}</td></tr>
+        <tr><th>Filed on</th><td>{{ report.created_at | dt }}</td></tr>
+        <tr><th>Reviewed by</th><td>{{ report.reviewed_by or 'Not reviewed yet' }}{% if report.reviewed_at %} on {{ report.reviewed_at | dt }}{% endif %}</td></tr>
+      </tbody>
+    </table>
+
+    <p class="section-title mt-4">Description</p>
+    <p>{{ report.description }}</p>
+
+    {% if report.review_notes %}
+      <p class="section-title mt-4">Review notes</p>
+      <p>{{ report.review_notes }}</p>
+    {% endif %}
+
+    <div class="sig">
+      <div>Check post officer signature</div>
+      <div>Senior officer signature</div>
+      <div>Date</div>
+    </div>
+    <p class="text-muted mt-4 mb-0" style="font-size: .7rem">
+      Demonstration system with fictional data. Not an official Karnataka Police document.
+    </p>
+  </div>
+
+  <div class="text-center no-print mb-4">
+    <button class="btn btn-primary" onclick="window.print()">Print this report</button>
+    <button class="btn btn-light" onclick="window.close()">Close</button>
+  </div>
+</body>
+</html>

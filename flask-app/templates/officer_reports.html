@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav %}
+{% block title %}My Reports{% endblock %}
+{% block page_title %}My Reports{% endblock %}
+{% block page_subtitle %}{{ pager.total }} reports filed by you{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Reports I have filed</h2><p>Open a report to see the reviewing officer's notes.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('report_new') }}"><i class="bi bi-plus-lg me-1"></i>Submit report</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('officer_reports') }}">
+      <div><label for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All</option>
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}
+        </select></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('officer_reports') }}">Reset</a>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Report ID</th><th>Date</th><th>Check Post</th><th>Category</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="mono fw-semibold">{{ r.code }}</td>
+            <td class="text-muted small">{{ r.report_date | d }}</td>
+            <td><span class="mono small">{{ r.post_code }}</span> {{ r.post_name }}</td>
+            <td><span class="badge badge-soft-secondary">{{ r.category }}</span></td>
+            <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('report_view', report_id=r.id) }}"><i class="bi bi-eye"></i></a>
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('report_print', report_id=r.id) }}" target="_blank"><i class="bi bi-printer"></i></a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6"><div class="empty-state"><i class="bi bi-journal-x"></i><p class="empty-title">No data yet</p><p class="empty-hint">You have not filed any report yet.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager_nav(pager, 'officer_reports') }}
+</div>
+{% endblock %}

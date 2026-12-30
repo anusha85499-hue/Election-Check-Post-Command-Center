@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add Officer' if mode == 'add' else 'Edit Officer' }}{% endblock %}
+{% block page_title %}{{ 'Add Officer' if mode == 'add' else 'Edit Officer' }}{% endblock %}
+{% block page_subtitle %}{{ 'New officer record' if mode == 'add' else officer.code ~ ' ' ~ officer.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><div><h2><i class="bi bi-person-badge me-2 text-primary"></i>Officer details</h2>
+        <p class="sub">Contact number must be 10 digits</p></div></div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <label class="form-label" for="code">Officer ID *</label>
+              <input class="form-control mono" id="code" name="code" value="{{ form.code or '' }}" placeholder="OFF-15" required>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="name">Officer name *</label>
+              <input class="form-control" id="name" name="name" value="{{ form.name or '' }}" placeholder="Ravi Kumar S" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="designation">Designation *</label>
+              <select class="form-select" id="designation" name="designation">
+                {% for d in designations %}<option value="{{ d }}" {{ 'selected' if form.designation == d }}>{{ d }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="police_station">Police station *</label>
+              <input class="form-control" id="police_station" name="police_station" list="stationList" value="{{ form.police_station or '' }}" placeholder="Kote PS" required>
+              <datalist id="stationList">{% for s in stations %}<option value="{{ s }}">{% endfor %}</datalist>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="contact_number">Contact number</label>
+              <input class="form-control mono" id="contact_number" name="contact_number" value="{{ form.contact_number or '' }}" placeholder="9480801015">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="duty_status">Duty status *</label>
+              <select class="form-select" id="duty_status" name="duty_status">
+                {% for d in duties %}<option value="{{ d }}" {{ 'selected' if form.duty_status == d }}>{{ d }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="check_post_id">Assigned check post</label>
+              <select class="form-select" id="check_post_id" name="check_post_id">
+                <option value="">Not assigned</option>
+                {% for p in post_list %}
+                  <option value="{{ p.id }}" {{ 'selected' if form.check_post_id|string == p.id|string }}>{{ p.code }} &middot; {{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>{{ 'Add officer' if mode == 'add' else 'Save changes' }}</button>
+            <a class="btn btn-light" href="{{ url_for('officers') if mode == 'add' else url_for('officer_view', officer_id=officer.id) }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <p class="section-title">Deployment</p>
+        <p class="small text-muted mb-0">
+          An officer can be assigned to one check post at a time. An officer left unassigned still appears in the roll so an SP or Dy.SP can place them later.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Assign Officer{% endblock %}
+{% block page_title %}Assign Officer to Check Post{% endblock %}
+{% block page_subtitle %}{{ officer.code }} &middot; {{ officer.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><h2><i class="bi bi-geo-alt me-2 text-primary"></i>Deployment</h2></div>
+      <div class="card-body">
+        <p class="small text-muted">Currently assigned to:
+          <strong>{{ officer.post_code ~ ' ' ~ officer.post_name if officer.post_code else 'no check post' }}</strong>
+        </p>
+        <form method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label class="form-label" for="check_post_id">Assign to check post</label>
+          <select class="form-select mb-3" id="check_post_id" name="check_post_id">
+            <option value="">Not assigned</option>
+            {% for p in post_list %}
+              <option value="{{ p.id }}" {{ 'selected' if officer.check_post_id == p.id }}>{{ p.code }} &middot; {{ p.name }}</option>
+            {% endfor %}
+          </select>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save assignment</button>
+            <a class="btn btn-light" href="{{ url_for('officer_view', officer_id=officer.id) }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <p class="section-title">What happens next</p>
+        <ul class="small text-muted mb-0">
+          <li>The officer appears as the assigned officer for that check post everywhere in the system.</li>
+          <li>The check post officer login linked to this record can file reports for the post.</li>
+          <li>The change is written to the activity timeline with your name against it.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

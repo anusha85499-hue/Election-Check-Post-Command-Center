@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav %}
+{% block title %}Officer Management{% endblock %}
+{% block page_title %}Officer Management{% endblock %}
+{% block page_subtitle %}{{ pager.total }} officers on the district roll{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Officers and deployment</h2>
+    <p>Add officers, assign them to check posts and track duty status.</p></div>
+  {% if manage %}
+    <a class="btn btn-primary" href="{{ url_for('officer_add') }}"><i class="bi bi-person-plus me-1"></i>Add Officer</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('officers') }}">
+      <div><label for="q">Search</label>
+        <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="ID, name, station, check post" style="min-width: 220px"></div>
+      <div><label for="duty">Duty status</label>
+        <select class="form-select" id="duty" name="duty">
+          <option value="">All</option>
+          {% for d in duties %}<option value="{{ d }}" {{ 'selected' if duty == d }}>{{ d }}</option>{% endfor %}
+        </select></div>
+      <div><label for="station">Police station</label>
+        <select class="form-select" id="station" name="station">
+          <option value="">All</option>
+          {% for s in stations %}<option value="{{ s }}" {{ 'selected' if station == s }}>{{ s }}</option>{% endfor %}
+        </select></div>
+      <div><label for="assigned">Assignment</label>
+        <select class="form-select" id="assigned" name="assigned">
+          <option value="">All</option>
+          <option value="yes" {{ 'selected' if assigned == 'yes' }}>Assigned</option>
+          <option value="no" {{ 'selected' if assigned == 'no' }}>Unassigned</option>
+        </select></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('officers') }}">Reset</a>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Officer ID</th><th>Name</th><th>Designation</th><th>Assigned Check Post</th>
+            <th>Police Station</th><th>Contact</th><th>Duty Status</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for o in officers %}
+          <tr>
+            <td class="mono fw-semibold">{{ o.code }}</td>
+            <td>{{ o.name }}</td>
+            <td class="text-muted">{{ o.designation }}</td>
+            <td>
+              {% if o.post_code %}
+                <span class="mono">{{ o.post_code }}</span> {{ o.post_name }}
+              {% else %}
+                <span class="badge badge-soft-warning">Unassigned</span>
+              {% endif %}
+            </td>
+            <td>{{ o.police_station }}</td>
+            <td class="mono small">{{ o.contact_number or '-' }}</td>
+            <td><span class="badge badge-soft-{{ o.duty_status | status_class }}">{{ o.duty_status }}</span></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('officer_view', officer_id=o.id) }}" title="View"><i class="bi bi-eye"></i></a>
+              {% if manage %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('officer_edit', officer_id=o.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                <a class="btn btn-sm btn-outline-success" href="{{ url_for('officer_assign', officer_id=o.id) }}" title="Assign to check post"><i class="bi bi-geo-alt"></i></a>
+                <form class="d-inline" method="post" action="{{ url_for('officer_delete', officer_id=o.id) }}"
+                      data-confirm="Remove {{ o.name }} ({{ o.code }}) from the roll? Their reports and vehicle checks will be deleted too.">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit" title="Remove"><i class="bi bi-trash"></i></button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8"><div class="empty-state"><i class="bi bi-people"></i><p class="empty-title">No data yet</p>
+              <p class="empty-hint">{% if pager.total %}No officer matches this filter.{% else %}No officer is on the district roll yet.{% if manage %} Add the first one.{% else %} Ask an SP or Dy.SP to add the first one.{% endif %}{% endif %}</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager_nav(pager, 'officers') }}
+</div>
+{% endblock %}

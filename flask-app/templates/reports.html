@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav %}
+{% block title %}Report Management{% endblock %}
+{% block page_title %}Report Management{% endblock %}
+{% block page_subtitle %}{{ pager.total }} reports match the current filter{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Reports from every check post</h2>
+    <p>Review reports, change their status and print them.</p></div>
+  <a class="btn btn-outline-primary" href="{{ url_for('reports_export') }}"><i class="bi bi-download me-1"></i>Download CSV</a>
+</div>
+
+<div class="row g-3 mb-1">
+  <div class="col-6 col-lg-3"><div class="card kpi orange"><div class="kpi-icon"><i class="bi bi-hourglass-split"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.pending or 0 }}</div><div class="kpi-label">Pending</div><div class="kpi-desc">Drafts not yet sent</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi sky"><div class="kpi-icon"><i class="bi bi-send"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.submitted or 0 }}</div><div class="kpi-label">Submitted</div><div class="kpi-desc">Waiting for review</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi green"><div class="kpi-icon"><i class="bi bi-check2-all"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.reviewed or 0 }}</div><div class="kpi-label">Reviewed</div><div class="kpi-desc">Closed after review</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi navy"><div class="kpi-icon"><i class="bi bi-files"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.total or 0 }}</div><div class="kpi-label">Total reports</div><div class="kpi-desc">All categories</div></div></div></div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('reports') }}">
+      <div><label for="q">Search</label>
+        <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Report ID, post, officer" style="min-width: 200px"></div>
+      <div><label for="category">Category</label>
+        <select class="form-select" id="category" name="category">
+          <option value="">All</option>
+          {% for c in categories %}<option value="{{ c }}" {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}
+        </select></div>
+      <div><label for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All</option>
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}
+        </select></div>
+      <div><label for="date_from">From</label>
+        <input class="form-control" id="date_from" name="date_from" type="date" value="{{ date_from }}"></div>
+      <div><label for="date_to">To</label>
+        <input class="form-control" id="date_to" name="date_to" type="date" value="{{ date_to }}"></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('reports') }}">Reset</a>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Report ID</th><th>Check Post</th><th>Officer</th><th>Date</th><th>Category</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="mono fw-semibold">{{ r.code }}</td>
+            <td><span class="mono small">{{ r.post_code }}</span> {{ r.post_name }}</td>
+            <td>{{ r.officer_name }}</td>
+            <td class="text-muted small">{{ r.report_date | d }}</td>
+            <td><span class="badge badge-soft-secondary">{{ r.category }}</span></td>
+            <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('report_view', report_id=r.id) }}" title="View"><i class="bi bi-eye"></i></a>
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('report_print', report_id=r.id) }}" title="Print" target="_blank"><i class="bi bi-printer"></i></a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7"><div class="empty-state"><i class="bi bi-journal-x"></i><p class="empty-title">No data yet</p>
+          <p class="empty-hint">{% if counts.total %}No report matches this filter.{% else %}No report has been filed yet. A check post officer files the first one from their dashboard.{% endif %}</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager_nav(pager, 'reports') }}
+</div>
+{% endblock %}

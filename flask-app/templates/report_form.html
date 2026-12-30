@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Submit Report{% endblock %}
+{% block page_title %}Submit a Report{% endblock %}
+{% block page_subtitle %}{{ post.code }} {{ post.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><div><h2><i class="bi bi-journal-plus me-2 text-primary"></i>New report</h2>
+        <p class="sub">Filed against your assigned check post</p></div></div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="report_date">Report date *</label>
+              <input class="form-control" id="report_date" name="report_date" type="date" value="{{ form.report_date }}" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="category">Report category *</label>
+              <select class="form-select" id="category" name="category">
+                {% for c in categories %}<option value="{{ c }}" {{ 'selected' if form.category == c }}>{{ c }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="description">What happened *</label>
+              <textarea class="form-control" id="description" name="description" rows="6" required
+                        placeholder="Vehicles checked, papers verified, anything seized, and what the reviewing officer needs to know.">{{ form.description or '' }}</textarea>
+              <div class="form-text">At least 15 characters. Write it the way you would write it in the station register.</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="status">Send now or keep as draft</label>
+              <select class="form-select" id="status" name="status">
+                <option value="Submitted" {{ 'selected' if form.status == 'Submitted' }}>Submit now</option>
+                <option value="Pending" {{ 'selected' if form.status == 'Pending' }}>Save as pending draft</option>
+              </select>
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Save report</button>
+            <a class="btn btn-light" href="{{ url_for('officer_dashboard') }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <p class="section-title">Your check post</p>
+        <dl class="detail-list mb-0">
+          <dt>Check post</dt><dd class="mono">{{ post.code }}</dd>
+          <dt>Name</dt><dd>{{ post.name }}</dd>
+          <dt>Police station</dt><dd>{{ post.police_station }}</dd>
+          <dt>Officer</dt><dd>{{ session.get('full_name') }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

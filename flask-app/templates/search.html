@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Search{% endblock %}
+{% block page_title %}Search{% endblock %}
+{% block page_subtitle %}{{ total }} results{% if q %} for "{{ q }}"{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <form class="filter-bar" method="get" action="{{ url_for('search') }}">
+      <div class="flex-grow-1">
+        <label for="q">Search check post ID or name, officer, police station, report ID or vehicle number</label>
+        <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="CP-01, Bhadravati, Ravi Kumar, RPT-0001, KA 14" autofocus>
+      </div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Search</button>
+    </form>
+  </div>
+</div>
+
+{% if q %}
+<div class="row g-3 mt-1">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-signpost-split me-2 text-primary"></i>Check posts ({{ results.check_posts | length }})</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>ID</th><th>Name</th><th>Police station</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in results.check_posts %}
+            <tr><td class="mono">{{ p.code }}</td>
+              <td><a href="{{ url_for('check_post_view', post_id=p.id) }}">{{ p.name }}</a></td>
+              <td class="small text-muted">{{ p.police_station }}</td>
+              <td><span class="badge badge-soft-{{ p.status | status_class }}">{{ p.status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="4">{{ empty_state('signpost', 'No check posts matched', 'Nothing in the district matches this search.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-people me-2 text-primary"></i>Officers ({{ results.officers | length }})</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>ID</th><th>Name</th><th>Designation</th><th>Duty</th></tr></thead>
+        <tbody>
+          {% for o in results.officers %}
+            <tr><td class="mono">{{ o.code }}</td>
+              <td>{% if can_district %}<a href="{{ url_for('officer_view', officer_id=o.id) }}">{{ o.name }}</a>{% else %}{{ o.name }}{% endif %}</td>
+              <td class="small text-muted">{{ o.designation }}</td>
+              <td><span class="badge badge-soft-{{ o.duty_status | status_class }}">{{ o.duty_status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="4">{{ empty_state('people', 'No officers matched', 'Nothing on the roll matches this search.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-file-earmark-text me-2 text-primary"></i>Reports ({{ results.reports | length }})</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Report ID</th><th>Check post</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for r in results.reports %}
+            <tr><td class="mono"><a href="{{ url_for('report_view', report_id=r.id) }}">{{ r.code }}</a></td>
+              <td class="small">{{ r.post_name }}</td>
+              <td class="small text-muted">{{ r.report_date | d }}</td>
+              <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="4">{{ empty_state('journal', 'No reports matched', 'No report matches this search.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-truck me-2 text-primary"></i>Vehicle checks ({{ results.vehicle_checks | length }})</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Vehicle</th><th>Type</th><th>Check post</th><th>Checked</th></tr></thead>
+        <tbody>
+          {% for v in results.vehicle_checks %}
+            <tr><td class="mono"><a href="{{ url_for('vehicle_check_view', check_id=v.id) }}">{{ v.vehicle_number }}</a></td>
+              <td class="small text-muted">{{ v.vehicle_type }}</td>
+              <td class="small">{{ v.post_code }}</td>
+              <td class="small text-muted">{{ v.checked_at | dt }}</td></tr>
+          {% else %}
+            <tr><td colspan="4">{{ empty_state('truck', 'No vehicle checks matched', 'No vehicle check matches this search.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card mt-3 empty-state-card"><div class="card-body py-5">
+  {{ empty_state('search', 'Search the district', 'Type something above to search across check posts, officers, reports and vehicle checks.') }}
+</div></div>
+{% endif %}
+{% endblock %}
