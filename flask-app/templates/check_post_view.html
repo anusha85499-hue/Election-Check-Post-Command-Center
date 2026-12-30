@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ post.code }} {{ post.name }}{% endblock %}
+{% block page_title %}{{ post.code }} &middot; {{ post.name }}{% endblock %}
+{% block page_subtitle %}{{ post.police_station }} &middot; {{ post.status }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{{ post.name }} {{ status_badge(post.status) }}</h2>
+    <p>{{ post.location }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light btn-sm" href="{{ url_for('check_posts') }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    {% if manage %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('check_post_edit', post_id=post.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <form method="post" action="{{ url_for('check_post_delete', post_id=post.id) }}"
+            data-confirm="Delete {{ post.code }} {{ post.name }}? Reports and vehicle checks filed here will also be deleted.">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i>Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-info-circle me-2 text-primary"></i>Check post details</h2></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-sm-6">
+            <dl class="detail-list">
+              <dt>Check post ID</dt><dd class="mono">{{ post.code }}</dd>
+              <dt>Name</dt><dd>{{ post.name }}</dd>
+              <dt>Location</dt><dd>{{ post.location }}</dd>
+              <dt>Police station</dt><dd>{{ post.police_station }}</dd>
+              <dt>Contact number</dt><dd class="mono">{{ post.contact_number or '-' }}</dd>
+            </dl>
+          </div>
+          <div class="col-sm-6">
+            <dl class="detail-list">
+              <dt>Latitude</dt><dd class="mono">{{ '%.4f'|format(post.latitude) }}</dd>
+              <dt>Longitude</dt><dd class="mono">{{ '%.4f'|format(post.longitude) }}</dd>
+              <dt>Status</dt><dd>{{ status_badge(post.status) }}</dd>
+              <dt>Last updated</dt><dd>{{ post.last_updated | dt }}</dd>
+              <dt>Officers at this post</dt><dd>{{ officers | length }}</dd>
+            </dl>
+          </div>
+        </div>
+        {% if post.notes %}
+          <p class="section-title mt-2">Notes</p>
+          <p class="small text-muted">{{ post.notes }}</p>
+        {% endif %}
+        <div class="alert alert-warning py-2 small mb-0 mt-3">
+          <i class="bi bi-info-circle me-1"></i>The coordinates above are demonstration values used to place the map marker. They are not a real police deployment location.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-geo-alt me-2 text-primary"></i>Location on map</h2></div>
+      <div class="card-body p-2"><div id="postMap"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-people me-2 text-primary"></i>Officers posted here</h2>
+        {% if manage %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('officer_assign', officer_id=officers[0].id) if officers else url_for('officers') }}">Manage</a>{% endif %}</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>ID</th><th>Name</th><th>Designation</th><th>Duty</th></tr></thead>
+          <tbody>
+            {% for o in officers %}
+              <tr><td class="mono">{{ o.code }}</td><td><a href="{{ url_for('officer_view', officer_id=o.id) }}">{{ o.name }}</a></td>
+              <td>{{ o.designation }}</td><td><span class="badge badge-soft-{{ o.duty_status | status_class }}">{{ o.duty_status }}</span></td></tr>
+            {% else %}
+              <tr><td colspan="4"><div class="empty-state"><i class="bi bi-person-x"></i><p class="empty-title">No data yet</p><p class="empty-hint">No officer assigned to this post yet.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-file-earmark-text me-2 text-primary"></i>Recent reports</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('reports', q=post.code) }}">All reports</a></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Report</th><th>Date</th><th>Officer</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in reports %}
+              <tr><td><a class="mono" href="{{ url_for('report_view', report_id=r.id) }}">{{ r.code }}</a></td>
+              <td class="text-muted small">{{ r.report_date | d }}</td><td>{{ r.officer_name }}</td>
+              <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td></tr>
+            {% else %}
+              <tr><td colspan="4"><div class="empty-state"><i class="bi bi-journal"></i><p class="empty-title">No data yet</p><p class="empty-hint">No reports filed from this post yet.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-truck me-2 text-primary"></i>Recent vehicle checks</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('vehicle_checks', post=post.id) }}">All</a></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Photo</th><th>Vehicle</th><th>Checked</th></tr></thead>
+          <tbody>
+            {% for v in checks %}
+              <tr>
+                <td>
+                  {% if v.photo_path %}
+                    <img class="vc-thumb" src="{{ url_for('static', filename=v.photo_path) }}" alt="Photo of vehicle {{ v.vehicle_number }}">
+                  {% else %}
+                    <span class="vc-thumb vc-thumb-empty"><i class="bi bi-camera"></i></span>
+                  {% endif %}
+                </td>
+                <td><a class="mono" href="{{ url_for('vehicle_check_view', check_id=v.id) }}">{{ v.vehicle_number }}</a>
+                  <div class="small text-muted">{{ v.officer_name }}</div></td>
+                <td class="small text-muted">{{ v.checked_at | dt }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3"><div class="empty-state"><i class="bi bi-truck"></i><p class="empty-title">No data yet</p>
+                <p class="empty-hint">No vehicle has been checked at this post yet.</p></div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var point = {{ {'name': post.name, 'code': post.code, 'status': post.status, 'lat': post.latitude, 'lon': post.longitude, 'ps': post.police_station, 'location': post.location, 'contact': post.contact_number or ''} | tojson }};
+    var map = L.map('postMap').setView([point.lat, point.lon], 14);
+var dark = document.documentElement.getAttribute("data-theme") !== "light";
+    var attr = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
+    if (dark) {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: attr }).addTo(map);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
+    } else {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: attr }).addTo(map);
+    }
+    var colour = point.status === 'Active' ? 'active' : (point.status === 'Inactive' ? 'inactive' : 'maintenance');
+    L.marker([point.lat, point.lon], {
+      icon: L.divIcon({ className: 'marker-wrap', html: '<span class="marker-pin ' + colour + '"></span>', iconSize: [18, 18], iconAnchor: [9, 18] })
+    }).addTo(map).bindPopup('<h6>' + point.code + ' ' + point.name + '</h6><div>' + point.location + '</div><div>' + point.ps + '</div><div>Status: ' + point.status + '</div>');
+  })();
+</script>
+{% endblock %}

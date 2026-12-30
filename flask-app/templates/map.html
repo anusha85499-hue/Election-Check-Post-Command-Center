@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}GIS Map{% endblock %}
+{% block page_title %}District GIS Map{% endblock %}
+{% block page_subtitle %}{{ map_data | length }} check posts plotted from the database{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Shivamogga District check post map</h2>
+    <p>Tick a layer to show or hide it. Marker colours follow check post status.</p></div>
+  {% if manage %}
+    <a class="btn btn-primary" href="{{ url_for('check_post_add') }}"><i class="bi bi-plus-lg me-1"></i>Add Check Post</a>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header">
+        <div><h2><i class="bi bi-layers me-2 text-primary"></i>Map layers</h2>
+          <p class="sub">Show or hide each layer on the map</p></div>
+      </div>
+      <div class="card-body">
+        <label class="layer-row on active">
+          <input type="checkbox" data-layer="Active" checked>
+          <span class="layer-dot dot-active"></span>
+          <span class="layer-name">Active check posts<small>Manned and reporting</small></span>
+          <span class="layer-count">{{ status_counts.Active }}</span>
+        </label>
+        <label class="layer-row on inactive">
+          <input type="checkbox" data-layer="Inactive" checked>
+          <span class="layer-dot dot-inactive"></span>
+          <span class="layer-name">Inactive check posts<small>Not currently manned</small></span>
+          <span class="layer-count">{{ status_counts.Inactive }}</span>
+        </label>
+        <label class="layer-row on maintenance">
+          <input type="checkbox" data-layer="Maintenance" checked>
+          <span class="layer-dot dot-maintenance"></span>
+          <span class="layer-name">Maintenance check posts<small>Under repair</small></span>
+          <span class="layer-count">{{ status_counts.Maintenance }}</span>
+        </label>
+        <label class="layer-row on boundary">
+          <input type="checkbox" data-layer="Boundary" checked>
+          <span class="legend-line"></span>
+          <span class="layer-name">District boundary<small>Shivamogga district outline</small></span>
+          <span class="layer-count">1</span>
+        </label>
+
+        <hr class="my-3">
+        <div class="filter-bar">
+          <div class="w-100">
+            <label for="mapSearch">Search on map</label>
+            <input class="form-control" id="mapSearch" placeholder="Check post name, ID, officer or police station">
+          </div>
+          <div class="w-100">
+            <label for="mapStation">Police station</label>
+            <select class="form-select" id="mapStation">
+              <option value="">All stations</option>
+              {% for s in stations %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-light w-100" id="mapReset" type="button">Reset filters</button>
+        </div>
+        <p class="small text-muted mb-0 mt-2" id="mapCount"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8 col-xl-9">
+    <div class="card">
+      {% if map_data %}
+        <div id="districtMap"></div>
+      {% else %}
+        <div class="map-empty" style="display:flex">
+          <i class="bi bi-geo-alt"></i>
+          <strong>No data yet</strong>
+          <span>No check post is registered, so there is nothing to plot. The Shivamogga district boundary and the map layers are ready for the first one.</span>
+          {% if manage %}<a class="btn btn-primary btn-sm mt-2" href="{{ url_for('check_post_add') }}">Add the first check post</a>{% endif %}
+        </div>
+      {% endif %}
+      <div class="card-footer bg-white small text-muted d-flex flex-wrap justify-content-between gap-2">
+        <span><i class="bi bi-info-circle me-1"></i>Markers use demonstration coordinates, not real police deployment locations.</span>
+        <span>Basemap &copy; Esri &middot; boundary &copy; OpenStreetMap contributors</span>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><h2><i class="bi bi-list-ul me-2 text-primary"></i>Check posts on the map</h2>
+        <span class="small text-muted" id="mapTableCount"></span></div>
+      <div class="table-responsive">
+        <table class="table mb-0" id="mapTable">
+          <thead><tr><th>ID</th><th>Name</th><th>Police station</th><th>Assigned officer</th>
+            <th>Status</th><th>Coordinates</th><th></th></tr></thead>
+          <tbody>
+            {% if not map_data %}
+              <tr><td colspan="7">
+                <div class="empty-state"><i class="bi bi-signpost"></i>
+                  <p class="empty-title">No data yet</p>
+                  <p class="empty-hint">No check post is registered yet, so the map and this table are empty.</p>
+                </div>
+              </td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if map_data %}
+<script>
+(function () {
+  var posts = {{ map_data | tojson }};
+  var district = {{ district | tojson }};
+  var districtBounds = {{ district_bounds | tojson }};
+  var layers = { Active: true, Inactive: true, Maintenance: true, Boundary: true };
+
+  var map = L.map('districtMap').setView([14.05, 75.35], 9);
+  var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+  var attr = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors';
+  if (dark) {
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 16, attribution: attr }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 16 }).addTo(map);
+  } else {
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, attribution: attr }).addTo(map);
+  }
+  L.control.scale({ imperial: false }).addTo(map);
+
+  var boundary = L.geoJSON(district, {
+    interactive: false,
+    style: {
+      color: dark ? '#60a5fa' : '#1d4ed8',
+      weight: 2.5,
+      opacity: 0.95,
+      fillColor: '#3b82f6',
+      fillOpacity: dark ? 0.22 : 0.12
+    }
+  }).addTo(map);
+
+  var legend = L.control({ position: 'topright' });
+  legend.onAdd = function () {
+    var div = L.DomUtil.create('div', 'map-legend');
+    div.innerHTML = '<strong>Check post status</strong><br><span class="status-dot dot-active"></span>Active<br>' +
+      '<span class="status-dot dot-inactive"></span>Inactive<br><span class="status-dot dot-maintenance"></span>Maintenance' +
+      '<div class="mt-1 pt-1 border-top"><span class="legend-line"></span>Shivamogga district boundary</div>';
+    return div;
+  };
+  legend.addTo(map);
+
+  var layer = L.layerGroup().addTo(map);
+
+  function colourFor(status) {
+    return status === 'Active' ? 'active' : (status === 'Inactive' ? 'inactive' : 'maintenance');
+  }
+
+  function popupHtml(p) {
+    return '<h6>' + p.code + ' &middot; ' + p.name + '</h6>' +
+      '<dl><dt>Location</dt><dd>' + (p.location || '-') + '</dd>' +
+      '<dt>Police station</dt><dd>' + (p.police_station || '-') + '</dd>' +
+      '<dt>Assigned officer</dt><dd>' + (p.officer_names || 'Unassigned') + '</dd>' +
+      '<dt>Contact</dt><dd>' + (p.contact_number || '-') + '</dd>' +
+      '<dt>Status</dt><dd>' + p.status + '</dd>' +
+      '<dt>Coordinates (demonstration)</dt><dd>' + Number(p.latitude).toFixed(4) + ', ' + Number(p.longitude).toFixed(4) + '</dd></dl>';
+  }
+
+  function matches(p, term, station) {
+    if (layers[p.status] === false) return false;
+    var haystack = [p.code, p.name, p.location, p.police_station, p.officer_names || ''].join(' ').toLowerCase();
+    if (term && haystack.indexOf(term) === -1) return false;
+    if (station && p.police_station !== station) return false;
+    return true;
+  }
+
+  function render() {
+    var term = (document.getElementById('mapSearch').value || '').toLowerCase();
+    var station = document.getElementById('mapStation').value;
+    layer.clearLayers();
+    var bounds = [];
+    var shown = 0;
+
+    posts.forEach(function (p) {
+      if (!matches(p, term, station)) return;
+      shown += 1;
+      L.marker([p.latitude, p.longitude], {
+        title: p.code + ' ' + p.name,
+        icon: L.divIcon({
+          className: 'marker-wrap',
+          html: '<span class="marker-pin ' + colourFor(p.status) + '"></span>',
+          iconSize: [18, 18], iconAnchor: [9, 18], popupAnchor: [0, -16]
+        })
+      }).bindPopup(popupHtml(p)).addTo(layer);
+      bounds.push([p.latitude, p.longitude]);
+    });
+
+    if (!term && !station) map.fitBounds(districtBounds, { padding: [8, 8] });
+    else if (bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40] });
+    else if (bounds.length === 1) map.setView(bounds[0], 13);
+    else map.fitBounds(districtBounds, { padding: [8, 8] });
+
+    document.getElementById('mapCount').textContent = 'Showing ' + shown + ' of ' + posts.length + ' check posts.';
+
+    var rows = posts.filter(function (p) { return matches(p, term, station); });
+    var body = document.querySelector('#mapTable tbody');
+    body.innerHTML = rows.map(function (p) {
+      var dot = p.status === 'Active' ? 'dot-active' : (p.status === 'Inactive' ? 'dot-inactive' : 'dot-maintenance');
+      return '<tr><td class="mono">' + p.code + '</td><td>' + p.name + '</td><td>' + p.police_station +
+        '</td><td>' + (p.officer_names || 'Unassigned') + '</td>' +
+        '<td><span class="status-dot ' + dot + '"></span>' + p.status + '</td>' +
+        '<td class="mono small">' + Number(p.latitude).toFixed(4) + ', ' + Number(p.longitude).toFixed(4) + '</td>' +
+        '<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/check-posts/' + p.id + '">View</a></td></tr>';
+    }).join('') || '<tr><td colspan="7"><div class="empty-state"><i class="bi bi-signpost"></i>' +
+      '<p class="empty-title">No data yet</p><p class="empty-hint">No check post matches this filter.</p></div></td></tr>';
+    document.getElementById('mapTableCount').textContent = rows.length + ' shown';
+  }
+
+  document.querySelectorAll('[data-layer]').forEach(function (box) {
+    box.addEventListener('change', function () {
+      layers[box.getAttribute('data-layer')] = box.checked;
+      box.closest('.layer-row').classList.toggle('on', box.checked);
+      boundary.setStyle({
+        opacity: layers.Boundary === false ? 0 : 0.95,
+        fillOpacity: layers.Boundary === false ? 0 : (dark ? 0.22 : 0.12)
+      });
+      render();
+    });
+  });
+  ['mapSearch', 'mapStation'].forEach(function (id) {
+    var node = document.getElementById(id);
+    node.addEventListener('input', render);
+    node.addEventListener('change', render);
+  });
+  document.getElementById('mapReset').addEventListener('click', function () {
+    document.getElementById('mapSearch').value = '';
+    document.getElementById('mapStation').value = '';
+    render();
+  });
+
+  render();
+})();
+</script>
+{% endif %}
+{% endblock %}

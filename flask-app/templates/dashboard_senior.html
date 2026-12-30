@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kpi, empty_state, chart_box %}
+{% block title %}Command Dashboard{% endblock %}
+{% block page_title %}Command Dashboard{% endblock %}
+{% block page_subtitle %}District overview &middot; every count read from the database{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Shivamogga District &middot; election check post overview</h2>
+    <p>Every figure below is counted from the SQLite database each time this page loads.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('gis_map') }}"><i class="bi bi-geo-alt me-1"></i>Open GIS map</a>
+    {% if can_manage %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('check_post_add') }}"><i class="bi bi-plus-lg me-1"></i>Add check post</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  {{ kpi('navy', 'signpost-split', stats.total_posts, 'Total Check Posts', 'Registered in the district') }}
+  {{ kpi('green', 'check2-circle', stats.active_posts, 'Active Check Posts', 'Manned and reporting') }}
+  {{ kpi('red', 'slash-circle', stats.inactive_posts, 'Inactive Check Posts', 'Not currently manned') }}
+  {{ kpi('orange', 'tools', stats.maintenance_posts, 'Maintenance Check Posts', 'Under repair or closed') }}
+  {{ kpi('blue', 'people', stats.total_officers, 'Total Officers', 'On the district roll') }}
+  {{ kpi('green', 'person-check', stats.on_duty, 'Officers On Duty', 'Marked on duty right now') }}
+  {{ kpi('orange', 'person-dash', stats.unassigned_officers, 'Unassigned Officers', 'No check post yet') }}
+  {{ kpi('sky', 'truck', stats.vehicle_checks, 'Vehicle Checks', stats.vehicles_today ~ ' checked today') }}
+  {{ kpi('orange', 'hourglass-split', stats.pending_reports, 'Pending Reports', 'Drafts waiting to be sent') }}
+  {{ kpi('sky', 'file-earmark-text', stats.total_reports, 'Reports Submitted', stats.reviewed_reports ~ ' reviewed so far') }}
+  {{ kpi('red', 'exclamation-octagon', stats.critical_alerts, 'Critical Alerts', stats.unread_alerts ~ ' alerts unread in total') }}
+  {{ kpi('navy', 'bell', stats.unread_alerts, 'Unread Alerts', 'Waiting to be acknowledged') }}
+</div>
+
+<div class="card mt-3">
+  <div class="card-header">
+    <div>
+      <h2><i class="bi bi-bar-chart-line me-2 text-primary"></i>District analytics</h2>
+      <p class="sub">Six live charts, drawn from database counts</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="form-label mb-0" for="chartDays">Range</label>
+      <select class="form-select form-select-sm" id="chartDays" style="width: auto">
+        <option value="7">Last 7 days</option>
+        <option value="14" selected>Last 14 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="60">Last 60 days</option>
+      </select>
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('analytics') }}">Full analytics</a>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-danger py-2 small d-none" id="chartError"></div>
+    <div class="row g-3">
+      {{ chart_box('Check post status', 'chartPostStatus') }}
+      {{ chart_box('Daily check post activity', 'chartDailyActivity') }}
+      {{ chart_box('Officer deployment over time', 'chartDeployment') }}
+      {{ chart_box('Check posts by police station', 'chartDistribution') }}
+      {{ chart_box('Report status', 'chartReportStatus') }}
+      {{ chart_box('Weekly activity trend', 'chartWeekly') }}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header">
+        <div><h2><i class="bi bi-bell me-2 text-danger"></i>Alerts needing attention</h2>
+        <p class="sub">Unread, highest priority first</p></div>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('alerts') }}">All alerts</a>
+      </div>
+      <div class="card-body">
+        {% for alert in latest_alerts %}
+          <div class="alert-item unread {{ 'critical' if alert.priority == 'Critical' }}">
+            <div class="alert-ico text-{{ alert.priority | status_class }}">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between gap-2">
+                <strong class="small">{{ alert.alert_type }}</strong>
+                <span class="badge badge-soft-{{ alert.priority | status_class }}">{{ alert.priority }}</span>
+              </div>
+              <div class="small text-muted">{{ alert.message }}</div>
+              <div class="small text-muted mt-1"><i class="bi bi-clock me-1"></i>{{ alert.created_at | ago }}</div>
+            </div>
+          </div>
+        {% else %}
+          {{ empty_state('check2-circle', 'No data yet',
+             'No unread alerts. An alert appears here when a post goes inactive, needs repair, or an officer has no post.') }}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header">
+        <div><h2><i class="bi bi-clock-history me-2 text-primary"></i>Recent activity</h2>
+        <p class="sub">Every action in the system is logged</p></div>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('activity') }}">Full timeline</a>
+      </div>
+      <div class="card-body">
+        <ul class="timeline">
+          {% for row in recent_activity %}
+            <li>
+              <span class="tl-icon">
+                {% if row.action_type == 'report_submitted' %}<i class="bi bi-file-earmark-plus"></i>
+                {% elif row.action_type == 'report_reviewed' %}<i class="bi bi-file-earmark-check"></i>
+                {% elif row.action_type == 'checkpost_status' %}<i class="bi bi-toggle-on"></i>
+                {% elif row.action_type == 'checkpost_created' %}<i class="bi bi-plus-square"></i>
+                {% elif row.action_type == 'vehicle_check' %}<i class="bi bi-truck"></i>
+                {% elif row.action_type == 'vehicle_check_deleted' %}<i class="bi bi-trash"></i>
+                {% elif row.action_type in ['officer_assigned', 'officer_added'] %}<i class="bi bi-person-plus"></i>
+                {% else %}<i class="bi bi-activity"></i>{% endif %}
+              </span>
+              <p class="tl-title">{{ row.description }}</p>
+              <p class="tl-meta">{{ row.actor }} &middot; {{ row.created_at | dt }} &middot; {{ row.created_at | ago }}</p>
+            </li>
+          {% else %}
+            <li>
+              {{ empty_state('clock-history', 'No data yet',
+                 'Every check post, officer, report and vehicle check you add is written here as you work.') }}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <div><h2><i class="bi bi-exclamation-diamond me-2 text-warning"></i>Check posts needing attention</h2>
+        <p class="sub">Inactive or under maintenance</p></div>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('check_posts') }}">Manage check posts</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr><th>ID</th><th>Check post</th><th>Assigned officer</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for post in posts if post.status != 'Active' %}
+              <tr>
+                <td class="mono">{{ post.code }}</td>
+                <td>{{ post.name }}</td>
+                <td>{{ post.officer_names or 'Unassigned' }}</td>
+                <td><span class="badge badge-soft-{{ post.status | status_class }}"><span class="status-dot dot-{{ post.status | lower }}"></span>{{ post.status }}</span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('check_post_view', post_id=post.id) }}">View</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5">
+                {% if posts %}
+                  {{ empty_state('check2-circle', 'Every check post is active', 'Nothing needs attention right now.') }}
+                {% else %}
+                  {{ empty_state('signpost-split', 'No data yet', 'No check post has been registered yet.' ~ ('' if can_manage else ' Ask an SP or Dy.SP to add the first one.'),
+                     url_for('check_post_add') if can_manage else None, 'Add the first check post') }}
+                {% endif %}
+              </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <div><h2><i class="bi bi-truck me-2 text-primary"></i>Latest vehicle checks</h2>
+        <p class="sub">With the photo taken at the check post</p></div>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('vehicle_checks') }}">All vehicle checks</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Photo</th><th>Vehicle</th><th>Check post</th><th>Checked</th></tr></thead>
+          <tbody>
+            {% for v in recent_checks %}
+              <tr>
+                <td>
+                  {% if v.photo_path %}
+                    <img class="vc-thumb" src="{{ url_for('static', filename=v.photo_path) }}" alt="Photo of vehicle {{ v.vehicle_number }}">
+                  {% else %}
+                    <span class="vc-thumb vc-thumb-empty"><i class="bi bi-camera"></i></span>
+                  {% endif %}
+                </td>
+                <td><a class="mono" href="{{ url_for('vehicle_check_view', check_id=v.id) }}">{{ v.vehicle_number }}</a>
+                  <div class="small text-muted">{{ v.vehicle_type }}</div></td>
+                <td class="small">{{ v.post_code }}</td>
+                <td class="small text-muted">{{ v.checked_at | dt }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4">
+                {{ empty_state('truck', 'No data yet', 'No vehicle has been checked yet. A check filed at any post appears here with its photo.',
+                   url_for('vehicle_check_add') if can_field else None, 'Add the first vehicle check') }}
+              </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

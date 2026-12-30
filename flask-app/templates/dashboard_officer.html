@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}My Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+{% block page_subtitle %}Check post officer view &middot; {{ post.code if post else 'no post assigned' }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Good day, {{ session.get('full_name') }}</h2>
+    <p>{{ 'Your check post, reports and alerts.' if post else 'No check post assigned yet.' }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('officer_check_post') }}"><i class="bi bi-geo-alt me-1"></i>My check post</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('report_new') }}"><i class="bi bi-plus-lg me-1"></i>Submit report</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">
+        <div><h2><i class="bi bi-signpost-split me-2 text-primary"></i>Assigned check post</h2>
+        <p class="sub">You can update the status of this post</p></div>
+        {% if post %}<span class="badge badge-soft-{{ post.status | status_class }}"><span class="status-dot dot-{{ post.status | lower }}"></span>{{ post.status }}</span>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if post %}
+          <div class="row">
+            <div class="col-sm-6">
+              <dl class="detail-list mb-0">
+                <dt>Check post ID</dt><dd class="mono">{{ post.code }}</dd>
+                <dt>Name</dt><dd>{{ post.name }}</dd>
+                <dt>Location</dt><dd>{{ post.location }}</dd>
+                <dt>Police station</dt><dd>{{ post.police_station }}</dd>
+              </dl>
+            </div>
+            <div class="col-sm-6">
+              <dl class="detail-list mb-0">
+                <dt>Coordinates (demonstration)</dt><dd class="mono">{{ '%.4f'|format(post.latitude) }}, {{ '%.4f'|format(post.longitude) }}</dd>
+                <dt>Contact number</dt><dd>{{ post.contact_number or '-' }}</dd>
+                <dt>Last updated</dt><dd>{{ post.last_updated | dt }}</dd>
+              </dl>
+            </div>
+          </div>
+          <hr>
+          <form method="post" action="{{ url_for('officer_update_status') }}" class="row g-2 align-items-end">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="col-sm-6">
+              <label class="form-label" for="status">Update check post status</label>
+              <select class="form-select" id="status" name="status">
+                {% for s in ['Active', 'Inactive', 'Maintenance'] %}
+                  <option value="{{ s }}" {{ 'selected' if post.status == s }}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <button class="btn btn-primary w-100" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Save status</button>
+            </div>
+            <div class="col-12"><p class="form-text mb-0">Marking the post inactive or under maintenance raises an alert for the district officer.</p></div>
+          </form>
+        {% else %}
+          {% if officer %}
+            {{ empty_state('geo-alt', 'No check post assigned yet',
+               'You are not assigned to a check post yet. Ask an SP or Dy.SP to assign you from Officer Management.',
+               url_for('alerts'), 'See alerts') }}
+          {% else %}
+            {{ empty_state('person-x', 'Your officer record is not on the district roll yet',
+               'Ask an SP or Dy.SP to add you under Officers as ' ~ session.get('full_name') ~ ' (Check Post Officer) and assign you to a check post.',
+               url_for('alerts'), 'See alerts') }}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><div><h2><i class="bi bi-file-earmark-text me-2 text-primary"></i>My reports</h2>
+        <p class="sub">Everything you have filed</p></div></div>
+      <div class="card-body">
+        <div class="row g-2 text-center">
+          <div class="col-4"><div class="border rounded-3 py-2"><div class="kpi-value">{{ my_stats.total or 0 }}</div><div class="kpi-desc">Total</div></div></div>
+          <div class="col-4"><div class="border rounded-3 py-2"><div class="kpi-value text-warning">{{ my_stats.pending or 0 }}</div><div class="kpi-desc">Pending</div></div></div>
+          <div class="col-4"><div class="border rounded-3 py-2"><div class="kpi-value text-success">{{ my_stats.reviewed or 0 }}</div><div class="kpi-desc">Reviewed</div></div></div>
+        </div>
+        <table class="table mt-3 mb-0">
+          <thead><tr><th>Report</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in my_reports %}
+              <tr>
+                <td><a href="{{ url_for('report_view', report_id=r.id) }}" class="mono">{{ r.code }}</a></td>
+                <td class="text-muted">{{ r.report_date | d }}</td>
+                <td><span class="badge badge-soft-{{ r.status | status_class }}">{{ r.status }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3">{{ empty_state('journal-text', 'No data yet', 'You have not filed a report yet.') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <a class="btn btn-sm btn-outline-primary w-100 mt-2" href="{{ url_for('officer_reports') }}">See all my reports</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><div><h2><i class="bi bi-bell me-2 text-danger"></i>Alerts for my post</h2>
+        <p class="sub">District alerts that affect you</p></div>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('alerts') }}">All</a></div>
+      <div class="card-body">
+        {% for alert in alerts %}
+          <div class="alert-item {{ 'unread' if not alert.is_read }} {{ 'critical' if alert.priority == 'Critical' }}">
+            <div class="alert-ico text-{{ alert.priority | status_class }}"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div>
+              <strong class="small">{{ alert.alert_type }}</strong>
+              <div class="small text-muted">{{ alert.message }}</div>
+              <div class="small text-muted">{{ alert.created_at | ago }}</div>
+            </div>
+          </div>
+        {% else %}
+          {{ empty_state('bell-slash', 'No data yet', 'No alert has been raised for your post.') }}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><div><h2><i class="bi bi-truck me-2 text-primary"></i>My vehicle checks</h2>
+        <p class="sub">Vehicles you have stopped and checked</p></div></div>
+      <div class="card-body">
+        <div class="row g-2 text-center">
+          <div class="col-6"><div class="border rounded-3 py-2"><div class="kpi-value">{{ my_checks | length }}</div><div class="kpi-desc">Recent</div></div></div>
+          <div class="col-6"><div class="border rounded-3 py-2"><div class="kpi-value text-primary">{{ checks_today }}</div><div class="kpi-desc">Today</div></div></div>
+        </div>
+        <table class="table mt-3 mb-0">
+          <thead><tr><th>Photo</th><th>Vehicle</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for v in my_checks[:4] %}
+              <tr>
+                <td>
+                  {% if v.photo_path %}
+                    <img class="vc-thumb" src="{{ url_for('static', filename=v.photo_path) }}" alt="Photo of vehicle {{ v.vehicle_number }}">
+                  {% else %}
+                    <span class="vc-thumb vc-thumb-empty"><i class="bi bi-camera"></i></span>
+                  {% endif %}
+                </td>
+                <td><a class="mono" href="{{ url_for('vehicle_check_view', check_id=v.id) }}">{{ v.vehicle_number }}</a></td>
+                <td class="text-muted small">{{ v.checked_at | dt }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3">{{ empty_state('truck', 'No data yet', 'No vehicle check filed yet.') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <a class="btn btn-sm btn-primary w-100 mt-2" href="{{ url_for('vehicle_check_add') }}"><i class="bi bi-plus-lg me-1"></i>Add vehicle check</a>
+        <a class="btn btn-sm btn-outline-primary w-100 mt-2" href="{{ url_for('vehicle_checks') }}">See all my vehicle checks</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-geo-alt me-2 text-primary"></i>My check post on the map</h2></div>
+      <div class="card-body p-2">
+        {% if post %}<div id="postMap"></div>
+        {% else %}{{ empty_state('map', 'No data yet', 'No post to show yet.') }}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if post %}
+<script>
+  (function () {
+    var point = {{ {'name': post.name, 'code': post.code, 'status': post.status, 'lat': post.latitude, 'lon': post.longitude, 'ps': post.police_station, 'location': post.location} | tojson }};
+    var map = L.map('postMap').setView([point.lat, point.lon], 13);
+    var dark = document.documentElement.getAttribute("data-theme") !== "light";
+    var attr = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
+    if (dark) {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: attr }).addTo(map);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
+    } else {
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: attr }).addTo(map);
+    }
+    var colour = point.status === 'Active' ? 'active' : (point.status === 'Inactive' ? 'inactive' : 'maintenance');
+    L.marker([point.lat, point.lon], {
+      icon: L.divIcon({ className: 'marker-wrap', html: '<span class="marker-pin ' + colour + '"></span>', iconSize: [18, 18], iconAnchor: [9, 18] })
+    }).addTo(map).bindPopup('<h6>' + point.code + ' ' + point.name + '</h6><div>' + point.location + '</div><div>' + point.ps + '</div><div>Status: ' + point.status + '</div>');
+  })();
+</script>
+{% endif %}
+{% endblock %}

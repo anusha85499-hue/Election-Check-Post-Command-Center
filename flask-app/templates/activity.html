@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav %}
+{% block title %}Activity Log{% endblock %}
+{% block page_title %}Recent Activity Timeline{% endblock %}
+{% block page_subtitle %}{{ pager.total }} logged actions{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Everything that happened in the system</h2>
+    <p>Status changes, assignments, reports and reviews, newest first.</p></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('activity') }}">
+      <div><label for="action">Action type</label>
+        <select class="form-select" id="action" name="action">
+          <option value="">All actions</option>
+          {% for a in actions %}<option value="{{ a }}" {{ 'selected' if action == a }}>{{ a | replace('_', ' ') | title }}</option>{% endfor %}
+        </select></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('activity') }}">Reset</a>
+    </form>
+  </div>
+  <div class="card-body">
+    <ul class="timeline">
+      {% for row in rows %}
+        <li>
+          <span class="tl-icon">
+            {% if row.action_type == 'report_submitted' %}<i class="bi bi-file-earmark-plus"></i>
+            {% elif row.action_type == 'report_reviewed' %}<i class="bi bi-file-earmark-check"></i>
+            {% elif row.action_type == 'checkpost_status' %}<i class="bi bi-toggle-on"></i>
+            {% elif row.action_type == 'checkpost_created' %}<i class="bi bi-plus-square"></i>
+            {% elif row.action_type == 'checkpost_updated' %}<i class="bi bi-pencil-square"></i>
+            {% elif row.action_type == 'checkpost_deleted' %}<i class="bi bi-trash"></i>
+            {% elif row.action_type in ['officer_assigned', 'officer_added'] %}<i class="bi bi-person-plus"></i>
+            {% elif row.action_type == 'officer_removed' %}<i class="bi bi-person-dash"></i>
+            {% elif row.action_type == 'vehicle_check' %}<i class="bi bi-truck"></i>
+            {% elif row.action_type == 'vehicle_check_deleted' %}<i class="bi bi-trash"></i>
+            {% elif row.action_type == 'alert_acknowledged' %}<i class="bi bi-envelope-open"></i>
+            {% elif row.action_type == 'login' %}<i class="bi bi-box-arrow-in-right"></i>
+            {% else %}<i class="bi bi-activity"></i>{% endif %}
+          </span>
+          <p class="tl-title">{{ row.description }}</p>
+          <p class="tl-meta">{{ row.actor }} &middot; {{ row.created_at | dt }} &middot; {{ row.created_at | ago }}</p>
+        </li>
+      {% else %}
+        <li><div class="empty-state"><i class="bi bi-clock-history"></i><p class="empty-title">No data yet</p>
+          <p class="empty-hint">{% if pager.total %}No activity matches this filter.{% else %}Every check post, officer, report and vehicle check you add is written here as you work.{% endif %}</p></div></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {{ pager_nav(pager, 'activity') }}
+</div>
+{% endblock %}

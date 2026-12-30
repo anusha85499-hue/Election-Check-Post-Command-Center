@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chart_box, empty_state %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics and Charts{% endblock %}
+{% block page_subtitle %}Every figure is calculated from the database{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>District analytics</h2>
+    <p>Change the range to redraw all six charts from live database counts.</p></div>
+  <div class="d-flex align-items-center gap-2">
+    <label class="form-label mb-0" for="chartDays">Range</label>
+    <select class="form-select form-select-sm" id="chartDays" style="width: auto">
+      <option value="7">Last 7 days</option>
+      <option value="14">Last 14 days</option>
+      <option value="30" selected>Last 30 days</option>
+      <option value="60">Last 60 days</option>
+    </select>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('reports_export') }}"><i class="bi bi-download me-1"></i>Reports CSV</a>
+  </div>
+</div>
+
+<div class="alert alert-danger py-2 small d-none" id="chartError"></div>
+
+<div class="row g-3">
+  {{ chart_box('Check post status', 'chartPostStatus', True) }}
+  {{ chart_box('Report status', 'chartReportStatus', True) }}
+  {{ chart_box('Daily check post activity', 'chartDailyActivity', True) }}
+  {{ chart_box('Officer deployment over time', 'chartDeployment', True) }}
+  {{ chart_box('Check posts by police station', 'chartDistribution', True) }}
+  {{ chart_box('Weekly activity trend', 'chartWeekly', True) }}
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-building me-2 text-primary"></i>Coverage by police station</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Police station</th><th class="text-end">Check posts</th><th class="text-end">Active</th></tr></thead>
+        <tbody>
+          {% for s in by_station %}
+            <tr><td>{{ s.police_station }}</td><td class="text-end">{{ s.posts }}</td><td class="text-end">{{ s.active }}</td></tr>
+          {% else %}
+            <tr><td colspan="3">{{ empty_state('building', 'No data yet', 'Add a check post to see station coverage.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-tags me-2 text-primary"></i>Reports by category</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Category</th><th class="text-end">Filed</th><th class="text-end">Reviewed</th></tr></thead>
+        <tbody>
+          {% for c in by_category %}
+            <tr><td class="small">{{ c.category }}</td><td class="text-end">{{ c.n }}</td><td class="text-end">{{ c.reviewed }}</td></tr>
+          {% else %}
+            <tr><td colspan="3">{{ empty_state('tags', 'No data yet', 'Filed reports appear here by category.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><h2><i class="bi bi-truck me-2 text-primary"></i>Vehicle checks by type</h2></div>
+      <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Vehicle type</th><th class="text-end">Checks</th><th class="text-end">With photo</th></tr></thead>
+        <tbody>
+          {% for v in by_vehicle %}
+            <tr><td class="small">{{ v.vehicle_type }}</td><td class="text-end">{{ v.n }}</td><td class="text-end">{{ v.with_photo }}</td></tr>
+          {% else %}
+            <tr><td colspan="3">{{ empty_state('truck', 'No data yet', 'No vehicle has been checked yet.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header"><h2><i class="bi bi-person-check me-2 text-primary"></i>Officers by reports filed</h2></div>
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Officer</th><th>Police station</th><th class="text-end">Reports</th></tr></thead>
+    <tbody>
+      {% for o in top_officers %}
+        <tr><td class="small">{{ o.name }}<div class="text-muted mono" style="font-size: .72rem">{{ o.code }}</div></td>
+          <td class="small text-muted">{{ o.police_station }}</td>
+          <td class="text-end">{{ o.reports }}</td></tr>
+      {% else %}
+        <tr><td colspan="3">{{ empty_state('people', 'No data yet', 'Add an officer to the district roll to see this table.') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

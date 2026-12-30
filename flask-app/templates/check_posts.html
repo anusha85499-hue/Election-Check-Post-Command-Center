@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav, status_badge %}
+{% block title %}Check Post Management{% endblock %}
+{% block page_title %}Check Post Management{% endblock %}
+{% block page_subtitle %}{{ pager.total }} check posts in the district{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Registered check posts</h2>
+    <p>{% if manage %}Add, edit, view and remove check posts.{% else %}Read-only view: adding, editing and deleting belong to the SP and Dy.SP.{% endif %} Coordinates are demonstration positions.</p>
+  </div>
+  {% if manage %}
+    <a class="btn btn-primary" href="{{ url_for('check_post_add') }}"><i class="bi bi-plus-lg me-1"></i>Add Check Post</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('check_posts') }}">
+      <div>
+        <label for="q">Search</label>
+        <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="ID, name, location, officer" style="min-width: 230px">
+      </div>
+      <div>
+        <label for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">All statuses</option>
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="station">Police station</label>
+        <select class="form-select" id="station" name="station">
+          <option value="">All stations</option>
+          {% for s in stations %}<option value="{{ s }}" {{ 'selected' if station == s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('check_posts') }}">Reset</a>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Check Post ID</th><th>Name</th><th>Location</th><th>Latitude</th><th>Longitude</th>
+          <th>Police Station</th><th>Assigned Officer</th><th>Contact</th><th>Status</th>
+          <th>Last Updated</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in posts %}
+          <tr>
+            <td class="mono fw-semibold">{{ post.code }}</td>
+            <td>{{ post.name }}</td>
+            <td class="text-muted">{{ post.location }}</td>
+            <td class="mono small">{{ '%.4f'|format(post.latitude) }}</td>
+            <td class="mono small">{{ '%.4f'|format(post.longitude) }}</td>
+            <td>{{ post.police_station }}</td>
+            <td>{{ post.officer_names or 'Unassigned' }}</td>
+            <td class="mono small">{{ post.contact_number or '-' }}</td>
+            <td>{{ status_badge(post.status) }}</td>
+            <td class="text-muted small">{{ post.last_updated | ago }}</td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('check_post_view', post_id=post.id) }}" title="View details"><i class="bi bi-eye"></i></a>
+              {% if manage %}
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('check_post_edit', post_id=post.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                <form class="d-inline" method="post" action="{{ url_for('check_post_delete', post_id=post.id) }}"
+                      data-confirm="Delete {{ post.code }} {{ post.name }}? Reports filed at this post will also be deleted. This cannot be undone.">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="11"><div class="empty-state"><i class="bi bi-signpost"></i><p class="empty-title">No data yet</p>
+              <p class="empty-hint">{% if pager.total %}No check post matches this filter.{% else %}No check post has been registered yet.{% if manage %} Add the first one.{% else %} Ask an SP or Dy.SP to add the first one.{% endif %}{% endif %}</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager_nav(pager, 'check_posts') }}
+</div>
+{% endblock %}

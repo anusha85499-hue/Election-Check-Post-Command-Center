@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in &middot; Election Check Post Command Centre</title>
+  <script>
+    /* dark is the default theme; the header button switches to light and the choice is remembered */
+    (function () {
+      var theme = "dark";
+      try { theme = window.localStorage.getItem("ecpc-theme") || "dark"; } catch (e) { }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230b1a33%27/%3E%3Cpath d=%27M16 6l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V9z%27 fill=%27%231d4ed8%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+  <button class="btn btn-icon" type="button" data-theme-toggle title="Switch theme"
+          style="position: fixed; top: 1rem; right: 1rem; z-index: 20">
+    <i class="bi bi-sun"></i>
+  </button>
+  <div class="login-wrap">
+    <section class="login-side">
+      <div class="login-side-inner">
+        <span class="brand-badge brand-badge-lg"><i class="bi bi-shield-shaded"></i></span>
+        <h1>Election Check Post<br>Command Centre</h1>
+        <p class="login-tag">Shivamogga District Police &middot; Karnataka</p>
+        <ul class="login-points">
+          <li><i class="bi bi-geo-alt"></i> Every check post on one GIS map</li>
+          <li><i class="bi bi-people"></i> Officer deployment and duty status</li>
+          <li><i class="bi bi-truck"></i> Vehicle checks with the photo taken at the post</li>
+          <li><i class="bi bi-file-earmark-check"></i> Reports filed and reviewed in one place</li>
+        </ul>
+        <p class="login-demo"><i class="bi bi-info-circle me-1"></i>Demonstration build - sample data only.</p>
+      </div>
+    </section>
+
+    <section class="login-card-wrap">
+      <div class="login-card">
+        <h2>Sign in</h2>
+        <p class="login-demo-line"><i class="bi bi-info-circle"></i>Demonstration build - sample data only</p>
+        <p class="text-muted small mb-3">Choose your role, then sign in. Each role sees a different part of the system.</p>
+
+        {% if error %}<div class="alert alert-danger py-2 small mb-3">{{ error }}</div>{% endif %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} py-2 small mb-3">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('login') }}" id="loginForm" novalidate>
+          <label class="form-label d-block">Role</label>
+          <div class="role-grid">
+            {% for role in role_order %}
+              <label class="role-option">
+                <input type="radio" name="role" value="{{ role }}"
+                       {{ 'checked' if (form.role or 'sp') == role }}>
+                <span class="role-body">
+                  <strong>{{ role_info[role].label }}</strong>
+                  <small>{{ role_info[role].blurb }}</small>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+
+          <label class="form-label mt-3" for="username">Username</label>
+          <div class="input-group mb-3">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input class="form-control" id="username" name="username" autocomplete="username"
+                   value="{{ form.username }}" placeholder="anusha.sp" required>
+          </div>
+
+          <label class="form-label" for="password">Password</label>
+          <div class="input-group mb-3">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input class="form-control" id="password" name="password" type="password"
+                   autocomplete="current-password" placeholder="{{ demo_password }}" required>
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+
+          <button class="btn btn-primary w-100 py-2" type="submit">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Sign in
+          </button>
+        </form>
+
+        <div class="demo-logins">
+          <p class="mb-2"><strong>Demonstration logins</strong> &middot; one click fills the role, the username and the password</p>
+          {% for account in accounts %}
+            <button class="demo-login" type="button" data-user="{{ account.username }}"
+                    data-pass="{{ demo_password }}" data-role="{{ account.role }}">
+              <span><i class="bi bi-person-badge me-2"></i>{{ account.username }}</span>
+              <small>{{ role_info[account.role].label }} &middot; {{ demo_password }}</small>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+      <p class="login-foot">Demonstration build - sample data only &middot; fictional records, not connected to any live police system</p>
+    </section>
+  </div>
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

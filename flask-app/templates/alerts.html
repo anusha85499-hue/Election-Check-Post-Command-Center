@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager_nav %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}Alerts and Notifications{% endblock %}
+{% block page_subtitle %}{{ counts.unread or 0 }} unread of {{ counts.total or 0 }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>District alerts</h2>
+    <p>Inactive posts, pending reports, maintenance needs and unassigned officers.</p></div>
+  {% if district %}
+    <form method="post" action="{{ url_for('alerts_read_all') }}" data-confirm="Mark every alert as read?">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-primary" type="submit"><i class="bi bi-check2-all me-1"></i>Mark all as read</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-1">
+  <div class="col-6 col-lg-3"><div class="card kpi red"><div class="kpi-icon"><i class="bi bi-exclamation-octagon"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.critical or 0 }}</div><div class="kpi-label">Critical unread</div><div class="kpi-desc">Act on these first</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi orange"><div class="kpi-icon"><i class="bi bi-bell"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.unread or 0 }}</div><div class="kpi-label">Unread alerts</div><div class="kpi-desc">Waiting to be acknowledged</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi green"><div class="kpi-icon"><i class="bi bi-check2-circle"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ (counts.total or 0) - (counts.unread or 0) }}</div><div class="kpi-label">Read</div><div class="kpi-desc">Already acknowledged</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi navy"><div class="kpi-icon"><i class="bi bi-list-check"></i></div>
+    <div class="kpi-body"><div class="kpi-value">{{ counts.total or 0 }}</div><div class="kpi-label">All alerts</div><div class="kpi-desc">Across the district</div></div></div></div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header">
+    <form class="filter-bar" method="get" action="{{ url_for('alerts') }}">
+      <div><label for="type">Alert type</label>
+        <select class="form-select" id="type" name="type">
+          <option value="">All types</option>
+          {% for t in types %}<option value="{{ t }}" {{ 'selected' if alert_type == t }}>{{ t }}</option>{% endfor %}
+        </select></div>
+      <div><label for="priority">Priority</label>
+        <select class="form-select" id="priority" name="priority">
+          <option value="">All priorities</option>
+          {% for p in priorities %}<option value="{{ p }}" {{ 'selected' if priority == p }}>{{ p }}</option>{% endfor %}
+        </select></div>
+      <div><label for="read">Status</label>
+        <select class="form-select" id="read" name="read">
+          <option value="">All</option>
+          <option value="unread" {{ 'selected' if read_state == 'unread' }}>Unread</option>
+          <option value="read" {{ 'selected' if read_state == 'read' }}>Read</option>
+        </select></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-light" href="{{ url_for('alerts') }}">Reset</a>
+    </form>
+  </div>
+  <div class="card-body">
+    {% for alert in alerts %}
+      <div class="alert-item {{ 'unread' if not alert.is_read }} {{ 'critical' if alert.priority == 'Critical' }}">
+        <div class="alert-ico text-{{ alert.priority | status_class }}">
+          {% if alert.alert_type == 'Inactive Check Post' %}<i class="bi bi-slash-circle"></i>
+          {% elif alert.alert_type == 'Pending Report' %}<i class="bi bi-hourglass-split"></i>
+          {% elif alert.alert_type == 'Maintenance' %}<i class="bi bi-tools"></i>
+          {% elif alert.alert_type == 'Unassigned Officer' %}<i class="bi bi-person-dash"></i>
+          {% else %}<i class="bi bi-info-circle"></i>{% endif %}
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <strong class="small">{{ alert.alert_type }}
+              {% if alert.post_code %}<span class="mono text-muted"> &middot; {{ alert.post_code }}</span>{% endif %}
+            </strong>
+            <div class="d-flex gap-1 align-items-center">
+              <span class="badge badge-soft-{{ alert.priority | status_class }}">{{ alert.priority }}</span>
+              {% if alert.is_read %}<span class="badge badge-soft-secondary">Read</span>
+              {% else %}<span class="badge badge-soft-info">Unread</span>{% endif %}
+            </div>
+          </div>
+          <div class="small">{{ alert.message }}</div>
+          <div class="small text-muted mt-1"><i class="bi bi-clock me-1"></i>{{ alert.created_at | dt }} &middot; {{ alert.created_at | ago }}</div>
+        </div>
+        <form method="post" action="{{ url_for('alert_toggle', alert_id=alert.id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-secondary" type="submit" title="{{ 'Mark unread' if alert.is_read else 'Mark read' }}">
+            <i class="bi {{ 'bi-envelope' if alert.is_read else 'bi-envelope-open' }}"></i>
+          </button>
+        </form>
+      </div>
+    {% else %}
+      <div class="empty-state"><i class="bi bi-bell-slash"></i><p class="empty-title">No data yet</p>
+        <p class="empty-hint">{% if counts.total %}No alert matches this filter.{% else %}No alert has been raised yet. Alerts appear when a post goes inactive, needs repair, or an officer has no post.{% endif %}</p></div>
+    {% endfor %}
+  </div>
+  {{ pager_nav(pager, 'alerts') }}
+</div>
+{% endblock %}

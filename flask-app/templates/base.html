@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} &middot; Election Check Post Command Centre</title>
+  <script>
+    /* dark is the default theme; the header button switches to light and the choice is remembered */
+    (function () {
+      var theme = "dark";
+      try { theme = window.localStorage.getItem("ecpc-theme") || "dark"; } catch (e) { }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230b1a33%27/%3E%3Cpath d=%27M16 6l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V9z%27 fill=%27%231d4ed8%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint %}
+{% set is_officer = my_role == 'officer' %}
+<div class="app-shell">
+
+  <!-- ================= Sidebar ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-badge"><i class="bi bi-shield-shaded"></i></span>
+      <span class="brand-text">
+        <strong>Election Check Post</strong>
+        <small>Command Centre</small>
+      </span>
+      <button class="btn btn-sm sidebar-close d-lg-none" type="button" data-sidebar-close aria-label="Close menu">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="sidebar-sub">Shivamogga District Police</div>
+
+    <nav class="sidebar-nav">
+      {% if is_officer %}
+        <a class="nav-item {{ 'active' if ep == 'officer_dashboard' }}" href="{{ url_for('officer_dashboard') }}">
+          <i class="bi bi-speedometer2"></i><span>My Dashboard</span></a>
+        <a class="nav-item {{ 'active' if ep == 'officer_check_post' }}" href="{{ url_for('officer_check_post') }}">
+          <i class="bi bi-geo-alt"></i><span>My Check Post</span></a>
+        <a class="nav-item {{ 'active' if ep in ['vehicle_checks','vehicle_check_add','vehicle_check_view'] }}" href="{{ url_for('vehicle_checks') }}">
+          <i class="bi bi-truck"></i><span>Vehicle Checks</span></a>
+        <a class="nav-item {{ 'active' if ep in ['officer_reports','report_view','report_print'] }}" href="{{ url_for('officer_reports') }}">
+          <i class="bi bi-file-earmark-text"></i><span>My Reports</span></a>
+        <a class="nav-item {{ 'active' if ep == 'report_new' }}" href="{{ url_for('report_new') }}">
+          <i class="bi bi-plus-circle"></i><span>Submit Report</span></a>
+        <a class="nav-item {{ 'active' if ep == 'alerts' }}" href="{{ url_for('alerts') }}">
+          <i class="bi bi-bell"></i><span>Alerts</span>
+          {% if unread_alerts %}<span class="nav-badge">{{ unread_alerts }}</span>{% endif %}</a>
+        <a class="nav-item {{ 'active' if ep == 'workflow' }}" href="{{ url_for('workflow') }}">
+          <i class="bi bi-diagram-3"></i><span>System Workflow</span></a>
+      {% else %}
+        <a class="nav-item {{ 'active' if ep == 'dashboard' }}" href="{{ url_for('dashboard') }}">
+          <i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+        <a class="nav-item {{ 'active' if ep == 'gis_map' }}" href="{{ url_for('gis_map') }}">
+          <i class="bi bi-geo-alt"></i><span>GIS Map</span></a>
+        <a class="nav-item {{ 'active' if ep in ['check_posts','check_post_add','check_post_view','check_post_edit'] }}" href="{{ url_for('check_posts') }}">
+          <i class="bi bi-signpost-split"></i><span>Check Posts</span></a>
+        <a class="nav-item {{ 'active' if ep in ['officers','officer_add','officer_view','officer_edit','officer_assign'] }}" href="{{ url_for('officers') }}">
+          <i class="bi bi-people"></i><span>Officers</span></a>
+        <a class="nav-item {{ 'active' if ep in ['vehicle_checks','vehicle_check_add','vehicle_check_view'] }}" href="{{ url_for('vehicle_checks') }}">
+          <i class="bi bi-truck"></i><span>Vehicle Checks</span></a>
+        <a class="nav-item {{ 'active' if ep in ['reports','report_view','report_print'] }}" href="{{ url_for('reports') }}">
+          <i class="bi bi-file-earmark-text"></i><span>Reports</span></a>
+        <a class="nav-item {{ 'active' if ep == 'alerts' }}" href="{{ url_for('alerts') }}">
+          <i class="bi bi-bell"></i><span>Alerts</span>
+          {% if unread_alerts %}<span class="nav-badge">{{ unread_alerts }}</span>{% endif %}</a>
+        <a class="nav-item {{ 'active' if ep == 'analytics' }}" href="{{ url_for('analytics') }}">
+          <i class="bi bi-graph-up-arrow"></i><span>Analytics</span></a>
+        <a class="nav-item {{ 'active' if ep == 'workflow' }}" href="{{ url_for('workflow') }}">
+          <i class="bi bi-diagram-3"></i><span>System Workflow</span></a>
+        <a class="nav-item {{ 'active' if ep == 'activity' }}" href="{{ url_for('activity') }}">
+          <i class="bi bi-clock-history"></i><span>Activity Log</span></a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sidebar-user">
+        <span class="avatar">{{ (session.get('full_name') or 'U')[0] }}</span>
+        <div class="sidebar-user-text">
+          <strong>{{ session.get('full_name') }}</strong>
+          <small>{{ my_role_title }}</small>
+        </div>
+      </div>
+      <a class="btn btn-sm btn-outline-light w-100 mt-2" href="{{ url_for('logout') }}">
+        <i class="bi bi-box-arrow-right me-1"></i>Sign out</a>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+
+  <!-- ================= Main ================= -->
+  <div class="app-main">
+    <header class="topbar">
+      <button class="btn btn-light btn-sm d-lg-none me-2" type="button" data-sidebar-open aria-label="Open menu">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+      <div class="topbar-title">
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+        <p>{% block page_subtitle %}Shivamogga District &middot; demonstration build{% endblock %}</p>
+      </div>
+      <form class="topbar-search d-none d-md-flex" action="{{ url_for('search') }}" method="get" role="search">
+        <i class="bi bi-search"></i>
+        <input type="search" name="q" value="{{ request.args.get('q','') if request.endpoint == 'search' else '' }}"
+               placeholder="Search check post, officer, report, vehicle" aria-label="Search">
+      </form>
+      <div class="topbar-actions">
+        <button class="btn btn-icon" type="button" data-theme-toggle title="Switch theme">
+          <i class="bi bi-sun"></i>
+        </button>
+        <button class="btn btn-icon" type="button" data-action="refresh" onclick="window.location.reload()" title="Refresh dashboard">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+        <a class="btn btn-icon" href="{{ url_for('alerts') }}" title="Alerts">
+          <i class="bi bi-bell"></i>
+          {% if unread_alerts %}<span class="dot-badge">{{ unread_alerts }}</span>{% endif %}
+        </a>
+        <a class="btn btn-icon d-none d-sm-inline-flex" href="{{ url_for('search') }}" title="Search">
+          <i class="bi bi-search"></i>
+        </a>
+        <div class="dropdown">
+          <button class="btn user-chip dropdown-toggle" data-bs-toggle="dropdown" type="button">
+            <span class="avatar avatar-sm">{{ (session.get('full_name') or 'U')[0] }}</span>
+            <span class="d-none d-lg-inline">{{ session.get('username') }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">{{ session.get('full_name') }} &middot; {{ my_role_label }}</span></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ url_for('workflow') }}"><i class="bi bi-diagram-3 me-2"></i>System workflow</a></li>
+            {% if can_manage %}
+            <li>
+              <form method="post" action="{{ url_for('demo_reset') }}"
+                    data-confirm="Clear every check post, officer, report, alert, vehicle check and photo, and start empty again? This cannot be undone.">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="dropdown-item" type="submit"><i class="bi bi-arrow-counterclockwise me-2"></i>Clear all data and start empty</button>
+              </form>
+            </li>
+            {% endif %}
+            <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <div class="demo-strip">
+      <i class="bi bi-info-circle me-1"></i>
+      Demonstration build - sample data only. Fictional records; check post coordinates are approximate town positions, not real police deployment locations.
+    </div>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      Election Check Post Command Centre &middot; Shivamogga District Police &middot; demonstration build {{ current_year }}
+    </footer>
+  </div>
+</div>
+
+<!-- flash messages -->
+<div class="toast-stack" id="toastStack">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- confirm dialog used by every delete button -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Please confirm</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmMessage">Are you sure?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOk">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner-border text-light" role="status"></div></div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
