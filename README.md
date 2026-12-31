@@ -2,7 +2,9 @@
 
 ## Live demo
 
-[https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/](https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/)
+[https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/demo/](https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/demo/)
+
+The root address https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/ is the blank build, kept to show the system starting from scratch.
 
 The demonstration logins are listed below.
 
