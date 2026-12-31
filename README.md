@@ -14,8 +14,9 @@ management system for Shivamogga District Police. Fictional demonstration data o
 ## What is in this repository
 
 - `index.html` is the whole application as a single self-contained file. Open it
-  in a browser and it runs, with no install and no server. This is the version to
-  demonstrate, and GitHub Pages serves it from this address.
+  in a browser and it runs, with no install and no server. The seeded copy to
+  demonstrate is `demo/index.html`, and GitHub Pages serves it at
+  https://anusha85499-hue.github.io/Election-Check-Post-Command-Center/demo/.
 - `flask-app/` is the same application as a real Flask and SQLite project, which
   is the source of record. Run instructions are in `flask-app/README.md`.
 
